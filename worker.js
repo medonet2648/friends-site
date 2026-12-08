@@ -1,0 +1,245 @@
+/**
+ * FRIENDS — Worker بسيط للوحة الإدارة
+ * ------------------------------------------------------------
+ * ليه؟ عشان ميدو يدخل بكلمة سر واحدة، ومفيش توكن GitHub فى متصفحه خالص.
+ * التوكن بيتحفظ هنا كـ secret على Cloudflare (GITHUB_TOKEN)، وكلمة السر
+ * كمان سر (ADMIN_PASSWORD). اللوحة بتكلم الـWorker بس.
+ *
+ * المسارات:
+ *   GET  /health          → { ok: true }  (للتأكد إن الـWorker شغال)
+ *   POST /repo            → { ok, permissions: { push: true } }
+ *   POST /read            → { content (base64), sha }
+ *   POST /write           → { sha }        (commit على GitHub)
+ *   POST /delete          → { ok: true }
+ *
+ * كل POST بياخد JSON فيه password + الحقول المطلوبة.
+ * المتغيرات (vars): OWNER, REPO, BRANCH, ALLOWED_ORIGIN
+ * الأسرار (secrets): GITHUB_TOKEN, ADMIN_PASSWORD
+ * ------------------------------------------------------------
+ */
+
+const MAX_BODY = 3 * 1024 * 1024; // 3 ميجا — الصور بتتصغّر فى المتصفح قبل الرفع
+
+/* المسارات المسموح للوحة تكتبها — أى حاجة تانية مرفوضة */
+const ALLOWED = [
+  /^assets\/site-data\.js$/,
+  /^assets\/uploads\/[A-Za-z0-9._-]{1,80}\.(jpg|jpeg|png|webp)$/
+];
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
+    const cors = corsHeaders(origin, env);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (url.pathname === "/health" || url.pathname === "/") {
+      return json({ ok: true, service: "friends-admin", time: new Date().toISOString() }, 200, cors);
+    }
+
+    if (request.method !== "POST") {
+      return json({ error: "استخدم POST للطلبات." }, 405, cors);
+    }
+
+    let body;
+    try {
+      const raw = await request.text();
+      if (raw.length > MAX_BODY) {
+        return json({ error: "الطلب كبير أوى." }, 413, cors);
+      }
+      body = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return json({ error: "الطلب مش JSON صح." }, 400, cors);
+    }
+
+    if (!env.ADMIN_PASSWORD || !env.GITHUB_TOKEN) {
+      return json({ error: "السيرفر مش متظبط: ناقص ADMIN_PASSWORD أو GITHUB_TOKEN." }, 500, cors);
+    }
+
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (tooManyTries(ip)) {
+      return json({ error: "محاولات دخول كتير. استنى شوية وجرب تانى." }, 429, cors);
+    }
+
+    const okPass = await checkPassword(body.password, env.ADMIN_PASSWORD);
+    if (!okPass) {
+      noteFailure(ip);
+      await sleep(500);
+      return json({ error: "كلمة السر غلط." }, 401, cors);
+    }
+    noteSuccess(ip);
+
+    const action = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
+
+    try {
+      if (action === "repo") {
+        const repo = await gh(env, `/repos/${owner(env)}/${repoName(env)}`);
+        return json({ ok: true, permissions: repo.permissions || { push: true } }, 200, cors);
+      }
+
+      if (action === "read") {
+        const path = checkPath(body.path);
+        const file = await gh(env, contentsUrl(env, path) + `?ref=${encodeURIComponent(branch(env))}`);
+        return json({ ok: true, content: file.content, sha: file.sha }, 200, cors);
+      }
+
+      if (action === "write") {
+        const path = checkPath(body.path);
+        const content = String(body.content || "");
+        if (!content) return json({ error: "مفيش محتوى للرفع." }, 400, cors);
+        const message = cleanMessage(body.message);
+        let sha = body.sha || null;
+        if (!sha) {
+          try {
+            const cur = await gh(env, contentsUrl(env, path) + `?ref=${encodeURIComponent(branch(env))}`);
+            sha = cur && cur.sha ? cur.sha : null;
+          } catch (e) {
+            if (e.status !== 404) throw e; // 404 = ملف جديد
+          }
+        }
+        const payload = { message, content, branch: branch(env) };
+        if (sha) payload.sha = sha;
+        const res = await gh(env, contentsUrl(env, path), { method: "PUT", body: payload });
+        return json({ ok: true, sha: res && res.content ? res.content.sha : null }, 200, cors);
+      }
+
+      if (action === "delete") {
+        const path = checkPath(body.path);
+        const message = cleanMessage(body.message) || "مسح ملف من لوحة الإدارة";
+        let sha = body.sha || null;
+        if (!sha) {
+          const cur = await gh(env, contentsUrl(env, path) + `?ref=${encodeURIComponent(branch(env))}`);
+          sha = cur.sha;
+        }
+        await gh(env, contentsUrl(env, path), { method: "DELETE", body: { message, sha, branch: branch(env) } });
+        return json({ ok: true }, 200, cors);
+      }
+
+      return json({ error: "مسار غير معروف." }, 404, cors);
+    } catch (err) {
+      const status = err && err.status ? err.status : 500;
+      return json({ error: ghErrorAr(status, err && err.message), status }, status >= 400 && status < 600 ? status : 500, cors);
+    }
+  }
+};
+
+/* ---------------- مساعدات ---------------- */
+
+function owner(env) { return env.OWNER || "medonet2648"; }
+function repoName(env) { return env.REPO || "friends-site"; }
+function branch(env) { return env.BRANCH || "main"; }
+
+function contentsUrl(env, path) {
+  return `/repos/${owner(env)}/${repoName(env)}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+function checkPath(p) {
+  const path = String(p || "").trim().replace(/^\/+/, "");
+  if (!path || !ALLOWED.some((re) => re.test(path))) {
+    const e = new Error("path not allowed");
+    e.status = 400;
+    throw e;
+  }
+  return path;
+}
+
+function cleanMessage(m) {
+  const s = String(m || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  return s || "تحديث من لوحة الإدارة";
+}
+
+function json(obj, status, extraHeaders) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, extraHeaders || {})
+  });
+}
+
+function corsHeaders(origin, env) {
+  const allowed = String(env.ALLOWED_ORIGIN || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const ok = allowed.includes("*") || (origin && allowed.includes(origin));
+  const h = {
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+  if (ok) h["Access-Control-Allow-Origin"] = allowed.includes("*") ? (origin || "*") : origin;
+  return h;
+}
+
+async function checkPassword(given, expected) {
+  if (typeof given !== "string" || !given) return false;
+  const a = await sha256(given);
+  const b = await sha256(expected);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+/* حماية بسيطة من التخمين — لكل isolate، بتتصفّر لوحدها */
+const tries = new Map();
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_FAILS = 8;
+
+function tooManyTries(ip) {
+  const rec = tries.get(ip);
+  if (!rec) return false;
+  if (Date.now() - rec.first > WINDOW_MS) { tries.delete(ip); return false; }
+  return rec.fails >= MAX_FAILS;
+}
+function noteFailure(ip) {
+  const rec = tries.get(ip);
+  if (!rec || Date.now() - rec.first > WINDOW_MS) tries.set(ip, { first: Date.now(), fails: 1 });
+  else rec.fails += 1;
+}
+function noteSuccess(ip) { tries.delete(ip); }
+
+async function gh(env, path, opts) {
+  opts = opts || {};
+  const res = await fetch("https://api.github.com" + path, {
+    method: opts.method || "GET",
+    headers: {
+      "Authorization": "Bearer " + env.GITHUB_TOKEN,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "friends-admin-worker",
+      "Content-Type": "application/json"
+    },
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const txt = await res.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+  if (!res.ok) {
+    const err = new Error((data && data.message) || "HTTP " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function ghErrorAr(status, msg) {
+  if (status === 400) return "المسار أو الطلب مرفوض.";
+  if (status === 401) return "توكن GitHub اللى على السيرفر غلط أو منتهى — لازم يتجدد فى Cloudflare.";
+  if (status === 403) return "توكن GitHub مش عنده صلاحية الكتابة على المستودع.";
+  if (status === 404) return "الملف أو المستودع مش موجود.";
+  if (status === 409) return "فيه تعديل تانى اتعمل على الملف فى نفس الوقت. دوس «تحديث من GitHub» وجرب تانى.";
+  if (status === 422) return "GitHub رفض الطلب: " + (msg || "");
+  if (status === 429) return "طلبات كتير على GitHub. استنى دقيقة وجرب تانى.";
+  return "حصل خطأ فى السيرفر: " + (msg || "غير معروف");
+}

@@ -1,0 +1,14 @@
+name = "friends-admin"
+main = "worker.js"
+compatibility_date = "2026-12-08"
+
+# بيانات المستودع — مش أسرار، عادى تتحط هنا
+[vars]
+OWNER = "medonet2648"
+REPO = "friends-site"
+BRANCH = "main"
+ALLOWED_ORIGIN = "https://medonet2648.github.io"
+
+# الأسرار بتتحط بأوامر wrangler ومش بتتكتب فى الملف ده:
+#   wrangler secret put GITHUB_TOKEN
+#   wrangler secret put ADMIN_PASSWORD

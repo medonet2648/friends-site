@@ -25,6 +25,19 @@
   .wrap{width:min(1180px,92vw);margin:0 auto}
   h1,h2,h3,.kufi{font-family:'Noto Kufi Arabic','Noto Sans Arabic',sans-serif}
 
+  /* ---------- قفل لوحة الإدارة (صغير فى الفوتر جنب اللوجو) ---------- */
+  .logo-wrap{position:relative;display:inline-grid;place-items:center}
+  .lock-badge{
+    position:absolute;inset-inline-end:-5px;bottom:-5px;width:17px;height:17px;
+    display:grid;place-items:center;border-radius:50%;color:#241a05;
+    background:linear-gradient(180deg,var(--gold-l),var(--gold) 60%,var(--gold-d));
+    box-shadow:0 2px 8px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.25) inset;
+    opacity:.6;transition:opacity .2s ease, transform .2s ease;
+  }
+  .lock-badge::before{content:"";position:absolute;inset:-9px;border-radius:50%}
+  .lock-badge:hover,.lock-badge:focus-visible{opacity:1;transform:translateY(-1px);outline:none}
+  html[data-theme="light"] .lock-badge{color:#fffdf5;background:linear-gradient(180deg,#d9b64a,#b08b26);opacity:.75}
+
   /* ---------- header ---------- */
   header.top{position:relative;z-index:3;border-bottom:1px solid rgba(212,175,55,.14);
     background:linear-gradient(180deg, rgba(10,10,14,.92), rgba(10,10,14,.55));

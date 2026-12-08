@@ -12,7 +12,7 @@
   try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
 </script>
 <link rel="stylesheet" href="assets/styles.css">
-<link rel="stylesheet" href="assets/admin.css">
+<link rel="stylesheet" href="assets/admin.css?v=2026-12-08c">
 </head>
 <body>
 
@@ -51,11 +51,11 @@
   <!-- ============ الدخول ============ -->
   <section id="loginView" class="adm-card">
     <h1 class="adm-h1">دخول لوحة الإدارة</h1>
-    <p class="adm-lead">الصق توكن GitHub بتاعك. التوكن بيتخزن على الجهاز ده بس (فى المتصفح)، ومش بيتبعت لأى مكان غير <code>api.github.com</code>.</p>
+    <p class="adm-lead">اكتب كلمة السر بس. بتتخزن على الجهاز ده (فى المتصفح) ومش بتتبعت لأى مكان غير سيرفر اللوحة.</p>
 
     <label class="fld">
-      <span>توكن GitHub</span>
-      <input id="tokenInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_... أو ghp_...">
+      <span>كلمة السر</span>
+      <input id="passInput" type="password" dir="ltr" autocomplete="current-password" spellcheck="false" placeholder="كلمة السر">
     </label>
 
     <div class="row">
@@ -64,13 +64,11 @@
     </div>
 
     <details class="adm-help">
-      <summary>إزاى أعمل التوكن؟ (مرة واحدة بس)</summary>
+      <summary>كلمة السر جاية منين؟</summary>
       <ol>
-        <li>افتح GitHub ← <b>Settings</b> ← <b>Developer settings</b> ← <b>Personal access tokens</b> ← <b>Fine-grained tokens</b> ← <b>Generate new token</b>.</li>
-        <li><b>Repository access:</b> اختار <b>Only select repositories</b> ← <code>friends-site</code>.</li>
-        <li><b>Permissions</b> ← <b>Repository permissions</b> ← <b>Contents</b> ← <b>Read and write</b>. (مش محتاج أى صلاحية تانية)</li>
-        <li><b>Generate token</b> ← انسخ التوكن والصقه هنا.</li>
-        <li>لو ضاع منك: اعمل <b>Revoke</b> للقديم واعمل واحد جديد.</li>
+        <li>كلمة السر محفوظة على سيرفر اللوحة (Cloudflare) — مش مكتوبة فى الصفحة دى ولا فى الكود.</li>
+        <li>توكن GitHub كمان على السيرفر، فمفيش أى توكن فى المتصفح.</li>
+        <li>لو نسيتها: بتتجدد من إعدادات السيرفر.</li>
       </ol>
     </details>
   </section>
@@ -154,9 +152,9 @@
 </main>
 
 <footer class="adm-foot wrap">
-  <small>لوحة الإدارة بتعدّل ملف <code>assets/site-data.js</code> فى المستودع وتعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده خلال دقيقة.</small>
+  <small>لوحة الإدارة بتحفظ على سيرفر اللوحة، وهو بيعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده على طول.</small>
 </footer>
 
-<script src="assets/admin.js" defer></script>
+<script src="assets/admin.js?v=2026-12-08c" defer></script>
 </body>
 </html>

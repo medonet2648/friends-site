@@ -1,8 +1,8 @@
 /* =========================================================
    FRIENDS — لوحة الإدارة
-   بتقرا assets/site-data.js من GitHub، بتعدّل عليه، وبتحفظ
-   (Commit) على فرع main. مفيش أى توكن مكتوب هنا — التوكن
-   بياخده من المستخدم وبيتخزن فى متصفحه بس.
+   بتقرا assets/site-data.js، بتعدّل عليه، وبتحفظ (Commit) على
+   فرع main عن طريق Worker صغير على Cloudflare. مفيش أى توكن GitHub
+   فى المتصفح: كلمة سر واحدة بس، والتوكن محفوظ على السيرفر.
    ========================================================= */
 (function () {
   "use strict";
@@ -11,8 +11,10 @@
   var REPO = "friends-site";
   var BRANCH = "main";
   var FILE = "assets/site-data.js";
-  var API = "https://api.github.com";
-  var TOKEN_KEY = "friends-admin-token";
+  /* عنوان الـWorker بتاع اللوحة (Cloudflare).
+     بيتحط هنا بعد النشر — مثال: https://friends-admin.xxxx.workers.dev */
+  var WORKER = "https://friends-admin.medonet2648.workers.dev";
+  var PASS_KEY = "friends-admin-pass";
   var THEME_KEY = "friends-theme";
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -36,47 +38,50 @@
     });
   }
 
-  /* ---------------- التوكن (على الجهاز بس) ---------------- */
-  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  function saveToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} }
-  function dropToken() { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  /* ---------------- كلمة السر (على الجهاز بس) ---------------- */
+  function getPass() { try { return localStorage.getItem(PASS_KEY) || ""; } catch (e) { return ""; } }
+  function savePass(p) { try { localStorage.setItem(PASS_KEY, p); } catch (e) {} }
+  function dropPass() { try { localStorage.removeItem(PASS_KEY); } catch (e) {} }
 
-  /* ---------------- نداءات GitHub ---------------- */
-  function gh(path, opts) {
-    opts = opts || {};
-    var headers = {
-      "Authorization": "Bearer " + getToken(),
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28"
-    };
-    if (opts.body) headers["Content-Type"] = "application/json";
-    return fetch(API + path, {
-      method: opts.method || "GET",
-      headers: headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+  /* ---------------- نداءات السيرفر (Worker) ----------------
+     كل حاجة بتروح للـWorker: /repo /read /write /delete
+     وبتبعت كلمة السر مع كل طلب. */
+  function worker(action, payload) {
+    if (!WORKER) return Promise.reject(Object.assign(new Error("no worker url"), { status: -1 }));
+    var body = Object.assign({ password: getPass() }, payload || {});
+    return fetch(WORKER + "/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
     }).then(function (res) {
       return res.text().then(function (txt) {
         var data = null;
         try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
         if (!res.ok) {
-          var err = new Error((data && data.message) || ("HTTP " + res.status));
+          var err = new Error((data && data.error) || ("HTTP " + res.status));
           err.status = res.status;
           throw err;
         }
-        return data;
+        return data || {};
       });
+    }, function () {
+      var err = new Error("network");
+      err.status = 0;
+      throw err;
     });
   }
 
   function errText(err) {
     if (!err) return "حصل خطأ غير متوقع.";
-    if (err.status === 401) return "التوكن غلط أو منتهى. اعمل توكن جديد والصقه تانى.";
-    if (err.status === 403) return "التوكن مش عنده صلاحية الكتابة على المستودع. لازم يكون فيه Contents: Read and write.";
-    if (err.status === 404) return "المستودع أو الملف مش موجود، أو التوكن مش شايفه. اتأكد إن التوكن متحدد عليه friends-site.";
+    if (err.status === -1) return "السيرفر لسه مش متظبط. كلّم ميدو.";
+    if (err.status === 401) return "كلمة السر غلط. اتأكد منها وجرب تانى.";
+    if (err.status === 429) return "محاولات كتير. استنى شوية وجرب تانى.";
+    if (err.status === 403) return "السيرفر مش قادر يكتب على المستودع — توكن GitHub اللى على السيرفر مش عنده صلاحية الكتابة.";
+    if (err.status === 404) return "الملف أو المستودع مش موجود على السيرفر.";
     if (err.status === 409) return "فيه تعديل تانى اتعمل على الملف فى نفس الوقت. دوس «تحديث من GitHub» وجرب تانى.";
     if (err.status === 422) return "GitHub رفض الطلب: " + (err.message || "") + " — جرب تحديث الصفحة وجرب تانى.";
-    if (!err.status) return "مش قادر أوصل لـ GitHub. اتأكد من النت وجرب تانى.";
-    return "حصل خطأ: " + (err.message || "غير معروف") + " (" + err.status + ")";
+    if (err.status === 0) return "مش قادر أوصل للسيرفر. اتأكد من النت وجرب تانى.";
+    return "حصل خطأ: " + (err.message || "غير معروف") + (err.status ? " (" + err.status + ")" : "");
   }
 
   /* ---------------- تحويل الملف ---------------- */
@@ -130,28 +135,24 @@
 
   /* ---------------- الدخول ---------------- */
   function login() {
-    var tok = ($("#tokenInput").value || "").trim();
-    if (!tok) { setMsg(loginMsg, "الصق التوكن الأول.", "err"); return; }
-    if (!/^(gh[pousr]_|github_pat_)/.test(tok)) {
-      setMsg(loginMsg, "ده مش شكل توكن GitHub. التوكن بيبدأ بـ github_pat_ أو ghp_.", "err");
-      return;
-    }
+    var pass = ($("#passInput").value || "").trim();
+    if (!pass) { setMsg(loginMsg, "اكتب كلمة السر الأول.", "err"); return; }
     var btn = $("#loginBtn");
     btn.disabled = true;
-    setMsg(loginMsg, "بجرّب التوكن…", "info");
-    saveToken(tok);
-    gh("/repos/" + OWNER + "/" + REPO).then(function (repo) {
+    setMsg(loginMsg, "بدخل…", "info");
+    savePass(pass);
+    worker("repo").then(function (repo) {
       if (!repo.permissions || !repo.permissions.push) {
-        dropToken();
+        dropPass();
         throw Object.assign(new Error("no push"), { status: 403 });
       }
-      $("#tokenInput").value = "";
+      $("#passInput").value = "";
       setMsg(loginMsg, "", "");
       showPanel();
       return load();
     }).catch(function (err) {
-      dropToken();
-      setMsg(loginMsg, errText(err), "err");
+      dropPass();
+      setMsg(loginMsg, err.status === 401 ? "كلمة السر غلط." : errText(err), "err");
     }).then(function () { btn.disabled = false; });
   }
 
@@ -167,7 +168,7 @@
   }
 
   function logout() {
-    dropToken();
+    dropPass();
     state = { data: null, sha: null, text: "" };
     showLogin();
   }
@@ -175,7 +176,7 @@
   /* ---------------- تحميل البيانات ---------------- */
   function load() {
     setMsg(loadMsg, "بجيب البيانات من GitHub…", "info");
-    return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + FILE + "?ref=" + BRANCH)
+    return worker("read", { path: FILE })
       .then(function (file) {
         var text = b64decode(file.content);
         var data = parseData(text);
@@ -243,13 +244,7 @@
   }
 
   function deleteImage(path) {
-    return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path + "?ref=" + BRANCH)
-      .then(function (f) {
-        return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
-          method: "DELETE",
-          body: { message: "مسح صورة مش مستخدمة", sha: f.sha, branch: BRANCH }
-        });
-      })
+    return worker("delete", { path: path, message: "مسح صورة مش مستخدمة" })
       .catch(function () { /* لو فشل مسحها مش مشكلة */ });
   }
 
@@ -700,9 +695,10 @@
         var name = "img-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6) + ".jpg";
         var path = "assets/uploads/" + name;
         setMsg(publishMsg, "برفع الصورة (" + Math.round(pending.bytes / 1024) + " كيلو)…", "info");
-        return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
-          method: "PUT",
-          body: { message: "رفع صورة من لوحة الإدارة", content: pending.dataUrl.split(",")[1], branch: BRANCH }
+        return worker("write", {
+          path: path,
+          content: pending.dataUrl.split(",")[1],
+          message: "رفع صورة من لوحة الإدارة"
         }).then(function () {
           row.setAttribute("data-image", path);
           row._pending = null;
@@ -721,22 +717,18 @@
       }
 
       setMsg(publishMsg, "بحدّث بيانات الموقع…", "info");
-      return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + FILE, {
-        method: "PUT",
-        body: {
-          message: "تحديث بيانات الموقع من لوحة الإدارة",
-          content: b64encode(text),
-          sha: state.sha,
-          branch: BRANCH
-        }
+      return worker("write", {
+        path: FILE,
+        content: b64encode(text),
+        message: "تحديث بيانات الموقع من لوحة الإدارة"
       }).then(function (res) {
         var gone = removedImages(state.data, next);
-        state.sha = res.content.sha;
+        state.sha = res.sha;
         state.text = text;
         state.data = next;
         renderPosts(next.posts || []);
         return Promise.all(gone.map(deleteImage)).then(function () {
-          setMsg(publishMsg, "اتنشر ✓ — هيظهر على الموقع خلال دقيقة. (لو مش ظاهر، اعمل تحديث للصفحة بعد شوية)", "ok");
+          setMsg(publishMsg, "اتنشر ✓ — التحديث بيظهر على الموقع على طول (أى حد فاتح الصفحة هيتحدّث لوحده).", "ok");
         });
       });
     }).catch(function (err) {
@@ -749,11 +741,11 @@
 
   /* ---------------- ربط الأحداث ---------------- */
   $("#loginBtn").addEventListener("click", login);
-  $("#tokenInput").addEventListener("keydown", function (e) {
+  $("#passInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); login(); }
   });
   $("#logoutBtn").addEventListener("click", function () {
-    if (confirm("تخرج من لوحة الإدارة؟ (التوكن هيتشال من الجهاز)")) logout();
+    if (confirm("تخرج من لوحة الإدارة؟ (كلمة السر هتتشال من الجهاز)")) logout();
   });
   $("#reloadBtn").addEventListener("click", function () {
     if (!confirm("تجيب البيانات الحالية من GitHub؟ أى تعديل لسه منشرهوش هيضيع.")) return;
@@ -782,11 +774,11 @@
   };
 
   /* ---------------- البداية ---------------- */
-  if (getToken()) {
-    gh("/repos/" + OWNER + "/" + REPO).then(function (repo) {
+  if (getPass()) {
+    worker("repo").then(function (repo) {
       if (repo.permissions && repo.permissions.push) { showPanel(); load(); }
-      else { dropToken(); showLogin(); }
-    }).catch(function () { dropToken(); showLogin(); });
+      else { dropPass(); showLogin(); }
+    }).catch(function () { dropPass(); showLogin(); });
   } else {
     showLogin();
   }

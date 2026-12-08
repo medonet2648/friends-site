@@ -11,9 +11,9 @@
 <script>
   try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/styles.css?v=2026-12-08b">
+<link rel="stylesheet" href="assets/styles.css?v=2026-12-08c">
 <script src="assets/site-data.js" defer></script>
-<script src="assets/app.js?v=2026-12-08b" defer></script>
+<script src="assets/app.js?v=2026-12-08c" defer></script>
 </head>
 <body>
 
@@ -331,6 +331,7 @@
 <footer>
   <div class="wrap foot">
     <div class="brand" style="gap:12px">
+      <span class="logo-wrap">
       <span class="logo-tile" style="width:40px;height:40px">
         <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
           <g stroke="url(#wv2)" stroke-width="2.3" stroke-linecap="round">
@@ -342,6 +343,12 @@
           <defs><linearGradient id="wv2" x1="8" y1="13" x2="24" y2="26">
             <stop class="s1b"/><stop offset=".5" class="s2b"/><stop offset="1" class="s3b"/></linearGradient></defs>
         </svg>
+      </span>
+      <a class="lock-badge" href="admin.html" title="لوحة الإدارة" aria-label="لوحة الإدارة">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>
+        </svg>
+      </a>
       </span>
       <span class="brand-name"><b style="font-size:17px">FRIENDS</b><span style="font-size:10px">أجهزة وخدمات شبكات</span></span>
     </div>

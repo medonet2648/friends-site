@@ -75,5 +75,6 @@ window.FRIENDS_DATA = {
       "priceNote": "",
       "badge": ""
     }
-  ]
+  ],
+  "posts": []
 };

@@ -189,6 +189,80 @@
       });
   }
 
+  /* ---------------- الصور: ضغط ورفع ---------------- */
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error("الملف مش صورة")); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var maxDim = 1400;
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        if (!w || !h) { URL.revokeObjectURL(url); reject(new Error("مش قادر أقرا مقاس الصورة")); return; }
+        if (Math.max(w, h) > maxDim) {
+          var sc = maxDim / Math.max(w, h);
+          w = Math.round(w * sc); h = Math.round(h * sc);
+        }
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        var LIMIT = 500 * 1024;
+        var q = 0.82;
+        var data = canvas.toDataURL("image/jpeg", q);
+        var bytes = Math.round((data.length - data.indexOf(",") - 1) * 0.75);
+
+        while (bytes > LIMIT && q > 0.4) {
+          q -= 0.1;
+          data = canvas.toDataURL("image/jpeg", q);
+          bytes = Math.round((data.length - data.indexOf(",") - 1) * 0.75);
+        }
+        var guard = 0;
+        while (bytes > LIMIT && guard < 6) {
+          guard++;
+          w = Math.max(320, Math.round(w * 0.8));
+          h = Math.max(240, Math.round(h * 0.8));
+          canvas.width = w; canvas.height = h;
+          ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          data = canvas.toDataURL("image/jpeg", 0.72);
+          bytes = Math.round((data.length - data.indexOf(",") - 1) * 0.75);
+        }
+        URL.revokeObjectURL(url);
+        resolve({ dataUrl: data, bytes: bytes, width: w, height: h });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("الصيغة مش مدعومة")); };
+      img.src = url;
+    });
+  }
+
+  function newPostId() {
+    return "post-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5);
+  }
+
+  function deleteImage(path) {
+    return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path + "?ref=" + BRANCH)
+      .then(function (f) {
+        return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
+          method: "DELETE",
+          body: { message: "مسح صورة مش مستخدمة", sha: f.sha, branch: BRANCH }
+        });
+      })
+      .catch(function () { /* لو فشل مسحها مش مشكلة */ });
+  }
+
+  function removedImages(oldD, newD) {
+    var oldImgs = ((oldD && oldD.posts) || []).map(function (p) { return p && p.image; }).filter(Boolean);
+    var newImgs = ((newD && newD.posts) || []).map(function (p) { return p && p.image; }).filter(Boolean);
+    var out = [];
+    oldImgs.forEach(function (img) {
+      if (img.indexOf("assets/uploads/") === 0 && newImgs.indexOf(img) === -1 && out.indexOf(img) === -1) out.push(img);
+    });
+    return out;
+  }
+
   /* ---------------- بناء الفورم ---------------- */
   function fld(labelText, node, hint) {
     var wrap = document.createElement("div");
@@ -341,6 +415,104 @@
     (products || []).forEach(function (p, i) { box.appendChild(productRow(p, i)); });
   }
 
+  function postRow(p, index) {
+    p = p || {};
+    var row = document.createElement("div");
+    row.className = "rep-item post-item";
+    row.setAttribute("data-id", p.id || "");
+    row.setAttribute("data-image", p.image || "");
+    row._pending = null;
+
+    var head = document.createElement("div");
+    head.className = "rep-head";
+    var b = document.createElement("b");
+    b.textContent = "منشور " + (index + 1);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "حذف";
+    del.addEventListener("click", function () {
+      if (!confirm("تحذف المنشور ده؟ (الصورة هتتشال من المستودع بعد النشر)")) return;
+      row.parentNode.removeChild(row);
+      renumberPosts();
+    });
+    head.appendChild(b);
+    head.appendChild(del);
+    row.appendChild(head);
+
+    var wrap = document.createElement("div");
+    wrap.className = "prev-wrap";
+    var prev = document.createElement("img");
+    prev.className = "prev" + (p.image ? "" : " none");
+    prev.alt = "";
+    if (p.image) prev.src = p.image;
+    wrap.appendChild(prev);
+
+    var fileWrap = document.createElement("div");
+    var file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      setMsg(publishMsg, "بضغط الصورة…", "info");
+      compressImage(f).then(function (out) {
+        row._pending = out;
+        prev.src = out.dataUrl;
+        prev.classList.remove("none");
+        setMsg(publishMsg, "الصورة جاهزة (" + Math.round(out.bytes / 1024) + " كيلو · " + out.width + "×" + out.height + ") — دوس نشر.", "info");
+      }).catch(function (err) {
+        setMsg(publishMsg, "مش قادر أقرا الصورة: " + err.message, "err");
+      });
+    });
+    fileWrap.appendChild(file);
+    wrap.appendChild(fileWrap);
+    row.appendChild(wrap);
+
+    var text = document.createElement("textarea");
+    text.rows = 3;
+    text.value = p.text || "";
+    row.appendChild(fld("نص المنشور (اختيارى)", text));
+
+    var posWrap = document.createElement("div");
+    posWrap.className = "fld";
+    var lbl = document.createElement("span");
+    lbl.textContent = "مكان النص";
+    posWrap.appendChild(lbl);
+    var posRow = document.createElement("div");
+    posRow.className = "pos-row";
+    var group = "pos-" + Math.random().toString(36).slice(2, 8);
+    var cur = p.position === "above" ? "above" : "below";
+    [["below", "النص تحت الصورة"], ["above", "النص فوق الصورة"]].forEach(function (o) {
+      var l = document.createElement("label");
+      var r = document.createElement("input");
+      r.type = "radio";
+      r.name = group;
+      r.value = o[0];
+      r.checked = cur === o[0];
+      l.appendChild(r);
+      l.appendChild(document.createTextNode(o[1]));
+      posRow.appendChild(l);
+    });
+    posWrap.appendChild(posRow);
+    row.appendChild(posWrap);
+
+    return row;
+  }
+
+  function renumberPosts() {
+    Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r, i) {
+      var b = r.querySelector(".rep-head b");
+      if (b) b.textContent = "منشور " + (i + 1);
+    });
+  }
+
+  function renderPosts(posts) {
+    var box = $("#postRows");
+    box.innerHTML = "";
+    (posts || []).forEach(function (p, i) { box.appendChild(postRow(p, i)); });
+  }
+
   function renderForm(d) {
     $("#heroTitle").value = (d.texts && d.texts.heroTitle) || "";
     $("#heroDesc").value = (d.texts && d.texts.heroDesc) || "";
@@ -349,6 +521,7 @@
     renderTrust((d.texts && d.texts.trust) || []);
     renderServices(d.services || []);
     renderProducts(d.products || []);
+    renderPosts(d.posts || []);
   }
 
   /* ---------------- قراءة الفورم ---------------- */
@@ -392,6 +565,19 @@
       });
     });
 
+    var posts = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r) {
+      var sel = r.querySelector("input[type=radio]:checked");
+      var ta = r.querySelector("textarea");
+      posts.push({
+        id: r.getAttribute("data-id") || "",
+        image: r.getAttribute("data-image") || "",
+        text: (ta && ta.value ? ta.value : "").trim(),
+        position: sel ? sel.value : "below",
+        _row: r
+      });
+    });
+
     return {
       heroTitle: $("#heroTitle").value,
       heroDesc: $("#heroDesc").value,
@@ -399,7 +585,8 @@
       phone: ($("#phone").value || "").replace(/[^0-9]/g, ""),
       phoneDisplay: ($("#phoneDisplay").value || "").trim(),
       services: services,
-      products: products
+      products: products,
+      posts: posts
     };
   }
 
@@ -441,6 +628,21 @@
       return base;
     });
 
+    var oldPost = {};
+    (cur.posts || []).forEach(function (x) { if (x && x.id) oldPost[x.id] = x; });
+    var usedPost = {};
+    next.posts = form.posts.map(function (p) {
+      var base = (p.id && oldPost[p.id]) ? JSON.parse(JSON.stringify(oldPost[p.id])) : {};
+      var id = p.id || newPostId();
+      while (usedPost[id]) id = newPostId();
+      usedPost[id] = true;
+      base.id = id;
+      base.image = p.image;
+      base.text = p.text;
+      base.position = p.position === "above" ? "above" : "below";
+      return base;
+    }).filter(function (p) { return p.image; });
+
     return next;
   }
 
@@ -459,31 +661,59 @@
       return;
     }
 
-    var next = merge(state.data, form);
-    var text = serializeData(next);
-
-    if (text === state.text) {
-      setMsg(publishMsg, "مفيش أى تغيير عن اللى على GitHub — عدّل حاجة الأول.", "info");
-      return;
-    }
-
     var btn = $("#publishBtn");
     btn.disabled = true;
-    setMsg(publishMsg, "بنشر على GitHub…", "info");
 
-    gh("/repos/" + OWNER + "/" + REPO + "/contents/" + FILE, {
-      method: "PUT",
-      body: {
-        message: "تحديث بيانات الموقع من لوحة الإدارة",
-        content: b64encode(text),
-        sha: state.sha,
-        branch: BRANCH
+    var uploads = form.posts.filter(function (p) { return p._row && p._row._pending; });
+    setMsg(publishMsg, uploads.length ? "برفع الصور…" : "بنشر…", "info");
+
+    var chain = Promise.resolve();
+    uploads.forEach(function (p) {
+      chain = chain.then(function () {
+        var row = p._row;
+        var pending = row._pending;
+        var name = "img-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6) + ".jpg";
+        var path = "assets/uploads/" + name;
+        setMsg(publishMsg, "برفع الصورة (" + Math.round(pending.bytes / 1024) + " كيلو)…", "info");
+        return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
+          method: "PUT",
+          body: { message: "رفع صورة من لوحة الإدارة", content: pending.dataUrl.split(",")[1], branch: BRANCH }
+        }).then(function () {
+          row.setAttribute("data-image", path);
+          row._pending = null;
+          p.image = path;
+        });
+      });
+    });
+
+    chain.then(function () {
+      var next = merge(state.data, form);
+      var text = serializeData(next);
+
+      if (text === state.text) {
+        setMsg(publishMsg, "مفيش أى تغيير عن اللى على GitHub — عدّل حاجة الأول.", "info");
+        return null;
       }
-    }).then(function (res) {
-      state.sha = res.content.sha;
-      state.text = text;
-      state.data = parseData(text);
-      setMsg(publishMsg, "اتنشر ✓ — هيظهر على الموقع خلال دقيقة. (لو مش ظاهر، اعمل تحديث للصفحة بعد شوية)", "ok");
+
+      setMsg(publishMsg, "بحدّث بيانات الموقع…", "info");
+      return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + FILE, {
+        method: "PUT",
+        body: {
+          message: "تحديث بيانات الموقع من لوحة الإدارة",
+          content: b64encode(text),
+          sha: state.sha,
+          branch: BRANCH
+        }
+      }).then(function (res) {
+        var gone = removedImages(state.data, next);
+        state.sha = res.content.sha;
+        state.text = text;
+        state.data = next;
+        renderPosts(next.posts || []);
+        return Promise.all(gone.map(deleteImage)).then(function () {
+          setMsg(publishMsg, "اتنشر ✓ — هيظهر على الموقع خلال دقيقة. (لو مش ظاهر، اعمل تحديث للصفحة بعد شوية)", "ok");
+        });
+      });
     }).catch(function (err) {
       setMsg(publishMsg, errText(err), "err");
       if (err.status === 401) logout();
@@ -508,6 +738,12 @@
     var box = $("#productRows");
     box.appendChild(productRow({ type: "ap", name: "", spec: "", features: [], price: "", priceNote: "", badge: "" }, box.children.length));
     renumber();
+  });
+  $("#addPostBtn").addEventListener("click", function () {
+    var box = $("#postRows");
+    box.appendChild(postRow({ id: "", image: "", text: "", position: "below" }, box.children.length));
+    renumberPosts();
+    box.lastChild.scrollIntoView({ block: "nearest" });
   });
   $("#publishBtn").addEventListener("click", publish);
   $("#editForm").addEventListener("submit", function (e) { e.preventDefault(); });

@@ -195,6 +195,45 @@
     grid.appendChild(built);
   }
 
+  /* ---------------- المنشورات ----------------
+     القسم كله بيتخفى لو مفيش منشورات. */
+  var posts = D.posts || [];
+  var postsSection = document.getElementById("posts");
+  var postsGrid = document.getElementById("postsGrid");
+
+  if (postsSection && postsGrid) {
+    postsGrid.innerHTML = "";
+    posts.forEach(function (p) {
+      if (!p || !p.image) return;
+
+      var fig = document.createElement("figure");
+      fig.className = "post";
+
+      var media = document.createElement("div");
+      media.className = "post-media";
+      var img = document.createElement("img");
+      img.src = p.image;
+      img.alt = (p.text || "من شغلنا").slice(0, 90);
+      img.loading = "lazy";
+      img.decoding = "async";
+      media.appendChild(img);
+
+      var cap = document.createElement("figcaption");
+      cap.className = "post-text";
+      if (p.text) cap.textContent = p.text;
+
+      if (p.position === "above") {
+        fig.appendChild(cap);
+        fig.appendChild(media);
+      } else {
+        fig.appendChild(media);
+        fig.appendChild(cap);
+      }
+      postsGrid.appendChild(fig);
+    });
+    postsSection.hidden = !postsGrid.children.length;
+  }
+
   /* ---------------- أزرار الواتساب العامة ---------------- */
   Array.prototype.forEach.call(document.querySelectorAll(".js-wa"), function (a) {
     wire(a, D.waIntro);

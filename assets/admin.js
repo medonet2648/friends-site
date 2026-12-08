@@ -415,18 +415,36 @@
     (products || []).forEach(function (p, i) { box.appendChild(productRow(p, i)); });
   }
 
+  function fmtWhen(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", {
+        day: "numeric", month: "long", year: "numeric",
+        hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo"
+      }).format(d).replace(/\s*(?:،|في)\s*/, " — ");
+    } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+
   function postRow(p, index) {
     p = p || {};
     var row = document.createElement("div");
     row.className = "rep-item post-item";
     row.setAttribute("data-id", p.id || "");
     row.setAttribute("data-image", p.image || "");
+    row.setAttribute("data-at", p.at || "");
+    row.setAttribute("data-new", p.id ? "" : "1");
     row._pending = null;
 
     var head = document.createElement("div");
     head.className = "rep-head";
     var b = document.createElement("b");
     b.textContent = "منشور " + (index + 1);
+    var when = document.createElement("span");
+    when.className = "rep-when js-when";
+    when.textContent = p.at ? fmtWhen(p.at) : "بدون تاريخ (هيتسجل وقت النشر)";
+    b.appendChild(when);
     var del = document.createElement("button");
     del.type = "button";
     del.className = "del-btn";
@@ -569,11 +587,17 @@
     Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r) {
       var sel = r.querySelector("input[type=radio]:checked");
       var ta = r.querySelector("textarea");
+      var at = r.getAttribute("data-at") || "";
+      if (!at && r.getAttribute("data-new") === "1") at = new Date().toISOString();
+      if (at) r.setAttribute("data-at", at);
+      var whenEl = r.querySelector(".js-when");
+      if (whenEl) whenEl.textContent = fmtWhen(at);
       posts.push({
         id: r.getAttribute("data-id") || "",
         image: r.getAttribute("data-image") || "",
         text: (ta && ta.value ? ta.value : "").trim(),
         position: sel ? sel.value : "below",
+        at: at,
         _row: r
       });
     });
@@ -640,6 +664,7 @@
       base.image = p.image;
       base.text = p.text;
       base.position = p.position === "above" ? "above" : "below";
+      base.at = p.at || base.at || "";
       return base;
     }).filter(function (p) { return p.image; });
 

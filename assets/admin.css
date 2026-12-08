@@ -111,3 +111,7 @@ html[data-theme="light"] .post-item input[type=file]::file-selector-button{
 .post-item .pos-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .post-item .pos-row label{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer}
 .post-item .pos-row input{accent-color:#d4af37;width:15px;height:15px;margin:0}
+
+/* تاريخ المنشور جنب عنوانه */
+.rep-when{display:block;font-size:11px;font-weight:400;color:rgba(212,175,55,.66);
+  letter-spacing:.2px;margin-top:2px}

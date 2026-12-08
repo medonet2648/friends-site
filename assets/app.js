@@ -198,6 +198,22 @@
     grid.appendChild(built);
   }
 
+  /* تاريخ النشر بالعربى: «٨ ديسمبر ٢٠٢٦ — ١٠:٤٦ م» */
+  function fmtWhen(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    try {
+      var out = new Intl.DateTimeFormat("ar-EG", {
+        day: "numeric", month: "long", year: "numeric",
+        hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo"
+      }).format(d);
+      return out.replace(/\s*(?:،|في)\s*/, " — ");
+    } catch (e) {
+      return d.toISOString().slice(0, 10);
+    }
+  }
+
   /* ---------------- المنشورات ----------------
      القسم كله بيتخفى لو مفيش منشورات. */
   var posts = D.posts || [];
@@ -219,6 +235,9 @@
       img.alt = (p.text || "من شغلنا").slice(0, 90);
       img.loading = "lazy";
       img.decoding = "async";
+      img.addEventListener("load", function () { img.classList.add("loaded"); });
+      img.addEventListener("error", function () { img.classList.add("failed"); });
+      if (img.complete && img.naturalWidth) img.classList.add("loaded");
       media.appendChild(img);
 
       var cap = document.createElement("figcaption");
@@ -232,6 +251,16 @@
         fig.appendChild(media);
         fig.appendChild(cap);
       }
+
+      var when = fmtWhen(p.at);
+      if (when) {
+        var t = document.createElement("time");
+        t.className = "post-date";
+        t.dateTime = p.at;
+        t.textContent = when;
+        fig.appendChild(t);
+      }
+
       postsGrid.appendChild(fig);
     });
     postsSection.hidden = !postsGrid.children.length;
@@ -256,10 +285,80 @@
     if (shown) s.textContent = shown;
   });
 
+  /* ---------------- حركة وتأثيرات (بدون مكتبات) ---------------- */
+  function initFx() {
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+
+    var head = document.querySelector("header.top");
+
+    var top = document.getElementById("toTop");
+    if (!top) {
+      top = document.createElement("button");
+      top.id = "toTop";
+      top.type = "button";
+      top.setAttribute("aria-label", "لفوق");
+      top.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+      document.body.appendChild(top);
+      top.addEventListener("click", function () {
+        try { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }
+        catch (e) { window.scrollTo(0, 0); }
+      });
+    }
+
+    /* ظهور تدريجى: بنضيف .rv بالجافاسكريبت بس، فلو الجافاسكريبت واقف
+       المحتوى بيظهر عادى من غير أى حركة */
+    var targets = Array.prototype.slice.call(
+      document.querySelectorAll(".sec-head, .stat, .frame, .cta-box, .post, .hero-actions")
+    );
+    if (!reduce) {
+      Array.prototype.forEach.call(targets, function (el) { el.classList.add("rv"); });
+    }
+
+    function inView(el) {
+      var r = el.getBoundingClientRect();
+      var h = window.innerHeight || document.documentElement.clientHeight || 800;
+      return r.top < h - 40 && r.bottom > 0;
+    }
+
+    function update() {
+      var y = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (head) head.classList.toggle("is-stuck", y > 12);
+      top.classList.toggle("show", y > 600);
+      if (reduce || !targets.length) return;
+      for (var i = targets.length - 1; i >= 0; i--) {
+        if (targets[i].classList.contains("in")) { targets.splice(i, 1); continue; }
+        if (inView(targets[i])) targets[i].classList.add("in");
+      }
+    }
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    setInterval(update, 400);
+
+    /* عدّاد أرقام: بيشتغل على أى عنصر عليه data-count (مفيش أرقام فى الصفحة دلوقتى) */
+    if (reduce) return;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-count]"), function (el) {
+      var to = parseInt(el.getAttribute("data-count"), 10);
+      if (isNaN(to)) return;
+      var t0 = null, dur = 900;
+      function step(ts) {
+        if (t0 === null) t0 = ts;
+        var k = Math.min(1, (ts - t0) / dur);
+        el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
   /* ---------------- تنبيه فى الكونسول بس (مش بيظهر للزوار) ---------------- */
   if (!D.phone && window.console && console.info) {
     console.info("[FRIENDS] ناقص قبل النشر: رقم الواتساب");
   }
+
+  initFx();
   }  /* نهاية boot */
 
   /* ---------------- تحميل البيانات ----------------

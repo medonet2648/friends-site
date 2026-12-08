@@ -20,6 +20,7 @@
     font-family:'Noto Sans Arabic',system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     overflow-x:hidden;
+    overflow-x:clip;
   }
   .wrap{width:min(1180px,92vw);margin:0 auto}
   h1,h2,h3,.kufi{font-family:'Noto Kufi Arabic','Noto Sans Arabic',sans-serif}
@@ -437,6 +438,9 @@ a.is-off{opacity:.5;pointer-events:none}
 .post-media img{display:block;width:100%;height:auto;max-height:430px;object-fit:cover}
 .post-text{padding:16px 18px;font-size:13.5px;line-height:1.95;color:#d9d2c2;white-space:pre-line}
 .post-text:empty{display:none}
+.post-date{display:block;padding:0 18px 14px;font-size:11.5px;line-height:1.6;
+  color:rgba(212,175,55,.62);letter-spacing:.2px}
+html[data-theme="light"] .post-date{color:rgba(150,116,26,.78)}
 html[data-theme="light"] .post{background:#ffffff;border-color:rgba(176,139,38,.26);
   box-shadow:0 12px 26px rgba(22,18,8,.07)}
 html[data-theme="light"] .post-media{background:#f6f1e4}
@@ -445,3 +449,80 @@ html[data-theme="light"] .post-text{color:#3a342a}
   .posts-grid{grid-template-columns:1fr}
   .post-media img{max-height:none}
 }
+
+/* ---------- الحركة والتأثيرات (CSS بس + JS بسيط) ---------- */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+
+/* هيدر ثابت بيتحول لخلفية سودا مع ظل عند التمرير */
+header.top{position:sticky;top:0;z-index:30;
+  transition:background .35s ease, box-shadow .35s ease, border-color .35s ease}
+header.top.is-stuck{background:rgba(7,7,10,.94);
+  box-shadow:0 12px 34px rgba(0,0,0,.55);border-bottom-color:rgba(212,175,55,.3)}
+html[data-theme="light"] header.top.is-stuck{background:rgba(252,249,241,.95);
+  box-shadow:0 12px 30px rgba(40,32,12,.14)}
+
+/* ظهور تدريجى عند التمرير */
+.rv{opacity:0;transform:translateY(18px);
+  transition:opacity .7s cubic-bezier(.22,.61,.36,1), transform .7s cubic-bezier(.22,.61,.36,1)}
+.rv.in{opacity:1;transform:none}
+
+/* كروت الأجهزة: رفع + توهج ذهبى عند الهوفر */
+.frame{transition:transform .35s cubic-bezier(.22,.61,.36,1), filter .35s ease}
+.frame:hover{transform:translateY(-6px);
+  filter:drop-shadow(0 16px 28px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(212,175,55,.28))}
+.card{transition:border-color .35s ease, box-shadow .35s ease}
+.frame:hover .card{border-color:rgba(212,175,55,.42);box-shadow:0 0 26px rgba(212,175,55,.1) inset}
+
+/* الزراير: لمعة بتمر + ضغطة واضحة */
+.btn{position:relative;overflow:hidden;transition:transform .16s ease, box-shadow .25s ease, filter .25s ease}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn:focus-visible{outline:2px solid var(--gold-l);outline-offset:3px}
+.btn-gold:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.6) 50%,transparent 66%);
+  transform:translateX(-130%);transition:transform .65s ease}
+.btn-gold:hover:after{transform:translateX(130%)}
+
+/* عنوان الهيرو: توهج خفيف على التدرج الذهبى */
+.hero h1 .g{filter:drop-shadow(0 0 16px rgba(212,175,55,.28))}
+
+/* سكيلتون خفيف للصور */
+.post-media{position:relative;background:#0b0a07}
+.post-media:before{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(212,175,55,.05),rgba(212,175,55,.15),rgba(212,175,55,.05));
+  background-size:220% 100%;animation:sk 1.5s linear infinite}
+.post-media img{position:relative;opacity:0;transition:opacity .5s ease}
+.post-media img.loaded{opacity:1}
+.post-media img.loaded ~ .sk,.post-media:has(img.loaded):before{animation:none;background:none}
+@keyframes sk{0%{background-position:220% 0}100%{background-position:-220% 0}}
+
+/* زرار لفوق */
+#toTop{position:fixed;inset-inline-end:20px;bottom:20px;z-index:25;width:46px;height:46px;
+  display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+  background:linear-gradient(180deg,#f6e3a1,#d4af37 55%,#b08b26);color:#221a05;
+  box-shadow:0 12px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(14px);pointer-events:none;
+  transition:opacity .3s ease, transform .3s ease}
+#toTop.show{opacity:1;transform:none;pointer-events:auto}
+#toTop:active{transform:scale(.94)}
+
+/* الموبايل: نفس الإحساس بس أخف */
+@media (max-width:760px){
+  .rv{transform:translateY(10px);transition-duration:.5s}
+  .frame:hover{transform:none;filter:none}
+  .frame:hover .card{box-shadow:none}
+  .btn-gold:after{display:none}
+  .btn:active{transform:scale(.97)}
+  #toTop{width:42px;height:42px;inset-inline-end:14px;bottom:14px}
+}
+
+/* احترام تقليل الحركة */
+@media (prefers-reduced-motion:reduce){
+  .rv,.rv.in{opacity:1 !important;transform:none !important;transition:none !important}
+  .frame,.frame:hover{transform:none !important;filter:none !important}
+  .btn-gold:after{display:none}
+  .post-media:before{animation:none;background:none}
+  .post-media img{opacity:1;transition:none}
+  #toTop{transition:none}
+}
+.post-media img.failed{display:none}
+.post-media:has(img.failed):before{animation:none;background:none}

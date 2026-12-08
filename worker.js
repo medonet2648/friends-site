@@ -11,7 +11,7 @@
  *   POST /read            → { content (base64), sha }
  *   POST /write           → { sha }        (commit على GitHub)
  *   POST /delete          → { ok: true }
- *   POST /change-password → { ok: true }  (يغيّر كلمة السر ويحفظها فى KV)
+ *   POST /change-password → { ok: true }  (بيحفظ hash + salt فى KV، مش النص)
  *
  * كل POST بياخد JSON فيه password + الحقول المطلوبة.
  * المتغيرات (vars): OWNER, REPO, BRANCH, ALLOWED_ORIGIN
@@ -66,14 +66,21 @@ export default {
       return json({ error: "محاولات دخول كتير. استنى شوية وجرب تانى." }, 429, cors);
     }
 
-    /* كلمة السر: اللى فى KV الأول (لو اتغيرت من اللوحة)، وإلا السر الأصلى */
+    /* كلمة السر: سجل الـhash اللى فى KV الأول، وبعده السر الأصلى —
+       لكن لو حصل تغيير قبل كده والسجل مش موجود: بنرفض (فشل مغلق). */
     const given = typeof body.password === "string" ? body.password : body.oldPassword;
-    let stored = null;
+    let stored = null, changed = false;
     if (kvOk) {
-      try { stored = await env.KV.get("admin_password"); } catch (e) { stored = null; }
+      try {
+        stored = await env.KV.get("admin_password");
+        changed = !!(await env.KV.get("password_changed"));
+      } catch (e) { stored = null; }
     }
-    const expected = stored || env.ADMIN_PASSWORD;
-    const okPass = expected ? await checkPassword(given, expected) : false;
+    if (!stored && changed) {
+      return json({ error: "كلمة السر اتغيرت قبل كده ومحفوظها مش موجود على السيرفر — لازم reset من إعدادات السيرفر." }, 503, cors);
+    }
+    const okPass = stored ? await verifyRecord(given, stored)
+      : (env.ADMIN_PASSWORD ? await checkPassword(given, env.ADMIN_PASSWORD) : false);
     if (!okPass) {
       noteFailure(ip);
       await sleep(500);
@@ -141,7 +148,9 @@ export default {
         if (typeof given === "string" && given === np) {
           return json({ error: "الجديدة زى القديمة — اختار كلمة سر مختلفة." }, 400, cors);
         }
-        await env.KV.put("admin_password", np);
+        const rec = await hashPassword(np);
+        await env.KV.put("admin_password", JSON.stringify(rec));
+        await env.KV.put("password_changed", "1");
         return json({ ok: true }, 200, cors);
       }
 
@@ -209,6 +218,52 @@ async function checkPassword(given, expected) {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/* ---------------- hash كلمة السر (PBKDF2 + salt) ---------------- */
+const PBKDF2_ITER = 150000;
+
+function toB64(bytes) {
+  let bin = "";
+  const arr = new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin);
+}
+
+function fromB64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function pbkdf2(password, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }, key, 256);
+  return new Uint8Array(bits);
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await pbkdf2(password, salt, PBKDF2_ITER);
+  return { v: 1, alg: "PBKDF2-SHA256", iter: PBKDF2_ITER, salt: toB64(salt), hash: toB64(hash) };
+}
+
+function sameBytes(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+async function verifyRecord(given, recordJson) {
+  if (typeof given !== "string" || !given) return false;
+  let rec = null;
+  try { rec = JSON.parse(recordJson); } catch (e) { rec = null; }
+  if (!rec || !rec.salt || !rec.hash) return false;
+  const iter = Number(rec.iter) > 0 ? Number(rec.iter) : PBKDF2_ITER;
+  const got = await pbkdf2(given, fromB64(rec.salt), iter);
+  return sameBytes(got, fromB64(rec.hash));
 }
 
 async function sha256(str) {

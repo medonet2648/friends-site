@@ -81,6 +81,7 @@
     if (err.status === 409) return "فيه تعديل تانى اتعمل على الملف فى نفس الوقت. دوس «تحديث من GitHub» وجرب تانى.";
     if (err.status === 422) return "GitHub رفض الطلب: " + (err.message || "") + " — جرب تحديث الصفحة وجرب تانى.";
     if (err.status === 0) return "مش قادر أوصل للسيرفر. اتأكد من النت وجرب تانى.";
+    if (err.status === 503) return err.message || "السيرفر مش جاهز دلوقتى. جرب تانى بعد شوية.";
     return "حصل خطأ: " + (err.message || "غير معروف") + (err.status ? " (" + err.status + ")" : "");
   }
 
@@ -736,7 +737,7 @@
       setMsg(changePassMsg, "كلمة السر اتغيرت ✓ — استخدم الجديدة من المرة الجاية.", "ok");
     }).catch(function (err) {
       if (err.status === 401) setMsg(changePassMsg, "كلمة السر الحالية غلط.", "err");
-      else if (err.status === 503) setMsg(changePassMsg, "تغيير كلمة السر مش متاح دلوقتى.", "err");
+      else if (err.status === 503) setMsg(changePassMsg, err.message || "تغيير كلمة السر مش متاح دلوقتى.", "err");
       else setMsg(changePassMsg, errText(err), "err");
     }).then(function () { btn.disabled = false; });
   }

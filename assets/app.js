@@ -303,7 +303,8 @@
   /* ---------------- ساعة الهيدر (تاريخ ووقت القاهرة) ---------------- */
   function initClock() {
     var el = document.getElementById("clockText");
-    if (!el) return;
+    var elM = document.getElementById("clockTextM");
+    if (!el && !elM) return;
     function two(n) { return (n < 10 ? "0" : "") + n; }
     function paint() {
       var now = new Date();
@@ -317,7 +318,8 @@
         var h = now.getHours() % 12; if (h === 0) h = 12;
         txt = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate()) + " — " + h + ":" + two(now.getMinutes());
       }
-      el.textContent = txt;
+      if (el) el.textContent = txt;
+      if (elM) elM.textContent = txt;
     }
     paint();
     setInterval(paint, 15000);

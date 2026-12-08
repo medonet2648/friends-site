@@ -11,7 +11,7 @@
 <script>
   try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/styles.css?v=2026-12-09d">
+<link rel="stylesheet" href="assets/styles.css?v=2026-12-09e">
 <script src="assets/site-data.js" defer></script>
 <script src="assets/app.js?v=2026-12-09d" defer></script>
 </head>
@@ -35,7 +35,6 @@
       <span class="brand-name">
         <b>FRIENDS</b>
         <span>أجهزة وخدمات شبكات</span>
-        <span class="clock-m" id="clockTextM"></span>
       </span>
     </a>
 
@@ -59,6 +58,8 @@
     </a>
   </div>
 </header>
+
+<div class="clock-bar"><span id="clockTextM"></span></div>
 
 <section class="hero">
   <div class="wrap">

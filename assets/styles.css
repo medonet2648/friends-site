@@ -586,3 +586,15 @@ html[data-theme="light"] header.top.is-stuck{background:rgba(252,249,241,.95);
     color:rgba(212,175,55,.75);white-space:nowrap;letter-spacing:.1px;font-weight:500}
   html[data-theme="light"] .clock-m{color:rgba(140,108,20,.9)}
 }
+
+/* ---------- شريط الساعة الصغير على الموبايل ---------- */
+.clock-bar{display:none}
+@media (max-width:1100px){
+  .clock{display:none}
+  .clock-bar{display:block;text-align:center;font-size:11px;line-height:1.2;
+    padding:6px 12px 7px;letter-spacing:.1px;font-weight:500;
+    color:rgba(212,175,55,.8);background:rgba(10,10,14,.92);
+    border-bottom:1px solid rgba(212,175,55,.14)}
+  html[data-theme="light"] .clock-bar{color:rgba(140,108,20,.95);
+    background:rgba(252,250,244,.95);border-bottom:1px solid rgba(176,139,38,.2)}
+}

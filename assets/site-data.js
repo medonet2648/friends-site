@@ -82,7 +82,8 @@ window.FRIENDS_DATA = {
       "image": "assets/uploads/img-mxf8zze9-i2yh.jpg",
       "text": "اختبار أ — هيتمسح",
       "position": "below",
-      "at": "2026-12-08T22:05:35.600Z"
+      "at": "2026-12-08T22:05:35.600Z",
+      "pinned": true
     },
     {
       "id": "post-mxf9054j-5tl",

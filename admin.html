@@ -146,6 +146,27 @@
         <div id="publishMsg" class="msg" role="status"></div>
       </div>
 
+      <section class="adm-card" id="passCard" hidden>
+        <h2 class="adm-h2">تغيير كلمة السر</h2>
+        <p class="adm-lead small">كلمة السر بتتخزن على السيرفر، فبتشتغل من أى جهاز. أقل طول ٨ حروف.</p>
+        <label class="fld">
+          <span>كلمة السر الحالية</span>
+          <input id="curPass" type="password" dir="ltr" autocomplete="current-password" spellcheck="false">
+        </label>
+        <label class="fld">
+          <span>كلمة السر الجديدة</span>
+          <input id="newPass" type="password" dir="ltr" autocomplete="new-password" spellcheck="false">
+        </label>
+        <label class="fld">
+          <span>تأكيد كلمة السر الجديدة</span>
+          <input id="newPass2" type="password" dir="ltr" autocomplete="new-password" spellcheck="false">
+        </label>
+        <div class="row">
+          <button id="changePassBtn" class="btn btn-gold" type="button">حفظ كلمة السر</button>
+          <span id="changePassMsg" class="msg" role="status"></span>
+        </div>
+      </section>
+
     </form>
   </section>
 
@@ -155,6 +176,6 @@
   <small>لوحة الإدارة بتحفظ على سيرفر اللوحة، وهو بيعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده على طول.</small>
 </footer>
 
-<script src="assets/admin.js?v=2026-12-08c" defer></script>
+<script src="assets/admin.js?v=2026-12-08e" defer></script>
 </body>
 </html>

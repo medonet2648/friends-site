@@ -126,6 +126,13 @@
   var loginMsg = $("#loginMsg");
   var loadMsg = $("#loadMsg");
   var publishMsg = $("#publishMsg");
+  var passCard = $("#passCard");
+  var changePassMsg = $("#changePassMsg");
+  var canChangePassword = false;
+
+  function applyCapabilities() {
+    if (passCard) passCard.hidden = !canChangePassword;
+  }
 
   function setMsg(el, text, kind) {
     if (!el) return;
@@ -146,6 +153,8 @@
         dropPass();
         throw Object.assign(new Error("no push"), { status: 403 });
       }
+      canChangePassword = !!repo.canChangePassword;
+      applyCapabilities();
       $("#passInput").value = "";
       setMsg(loginMsg, "", "");
       showPanel();
@@ -670,6 +679,32 @@
     return "dev-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   }
 
+  /* ---------------- تغيير كلمة السر ---------------- */
+  function changePassword() {
+    var cur = ($("#curPass").value || "").trim();
+    var np = ($("#newPass").value || "").trim();
+    var np2 = ($("#newPass2").value || "").trim();
+    if (!cur) { setMsg(changePassMsg, "اكتب كلمة السر الحالية.", "err"); return; }
+    if (!np) { setMsg(changePassMsg, "اكتب كلمة السر الجديدة.", "err"); return; }
+    if (np.length < 8) { setMsg(changePassMsg, "كلمة السر الجديدة لازم تكون ٨ حروف على الأقل.", "err"); return; }
+    if (np !== np2) { setMsg(changePassMsg, "التأكيد مش زى كلمة السر الجديدة.", "err"); return; }
+    if (np === cur) { setMsg(changePassMsg, "الجديدة زى القديمة — اختار كلمة سر مختلفة.", "err"); return; }
+    var btn = $("#changePassBtn");
+    btn.disabled = true;
+    setMsg(changePassMsg, "بحفظ…", "info");
+    worker("change-password", { password: cur, newPassword: np }).then(function () {
+      savePass(np);
+      $("#curPass").value = "";
+      $("#newPass").value = "";
+      $("#newPass2").value = "";
+      setMsg(changePassMsg, "كلمة السر اتغيرت ✓ — استخدم الجديدة من المرة الجاية.", "ok");
+    }).catch(function (err) {
+      if (err.status === 401) setMsg(changePassMsg, "كلمة السر الحالية غلط.", "err");
+      else if (err.status === 503) setMsg(changePassMsg, "تغيير كلمة السر مش متاح دلوقتى.", "err");
+      else setMsg(changePassMsg, errText(err), "err");
+    }).then(function () { btn.disabled = false; });
+  }
+
   /* ---------------- النشر ---------------- */
   function publish() {
     if (!state.data) { setMsg(publishMsg, "لسه مفيش بيانات محمّلة.", "err"); return; }
@@ -763,6 +798,7 @@
     box.lastChild.scrollIntoView({ block: "nearest" });
   });
   $("#publishBtn").addEventListener("click", publish);
+  $("#changePassBtn").addEventListener("click", changePassword);
   $("#editForm").addEventListener("submit", function (e) { e.preventDefault(); });
 
   /* ---------------- نقطة للاختبار/التشخيص ---------------- */
@@ -776,7 +812,12 @@
   /* ---------------- البداية ---------------- */
   if (getPass()) {
     worker("repo").then(function (repo) {
-      if (repo.permissions && repo.permissions.push) { showPanel(); load(); }
+      if (repo.permissions && repo.permissions.push) {
+        canChangePassword = !!repo.canChangePassword;
+        applyCapabilities();
+        showPanel();
+        load();
+      }
       else { dropPass(); showLogin(); }
     }).catch(function () { dropPass(); showLogin(); });
   } else {

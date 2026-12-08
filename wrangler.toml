@@ -12,3 +12,8 @@ ALLOWED_ORIGIN = "https://medonet2648.github.io"
 # الأسرار بتتحط بأوامر wrangler ومش بتتكتب فى الملف ده:
 #   wrangler secret put GITHUB_TOKEN
 #   wrangler secret put ADMIN_PASSWORD
+
+# مخزن كلمة السر (بتتغير من اللوحة)
+[[kv_namespaces]]
+binding = "KV"
+id = "3a6f883ae64d4b5a850596ac3f5bab35"

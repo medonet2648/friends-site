@@ -11,6 +11,7 @@
  *   POST /read            → { content (base64), sha }
  *   POST /write           → { sha }        (commit على GitHub)
  *   POST /delete          → { ok: true }
+ *   POST /change-password → { ok: true }  (يغيّر كلمة السر ويحفظها فى KV)
  *
  * كل POST بياخد JSON فيه password + الحقول المطلوبة.
  * المتغيرات (vars): OWNER, REPO, BRANCH, ALLOWED_ORIGIN
@@ -55,7 +56,8 @@ export default {
       return json({ error: "الطلب مش JSON صح." }, 400, cors);
     }
 
-    if (!env.ADMIN_PASSWORD || !env.GITHUB_TOKEN) {
+    const kvOk = !!(env.KV && typeof env.KV.get === "function");
+    if (!env.GITHUB_TOKEN || (!env.ADMIN_PASSWORD && !kvOk)) {
       return json({ error: "السيرفر مش متظبط: ناقص ADMIN_PASSWORD أو GITHUB_TOKEN." }, 500, cors);
     }
 
@@ -64,7 +66,14 @@ export default {
       return json({ error: "محاولات دخول كتير. استنى شوية وجرب تانى." }, 429, cors);
     }
 
-    const okPass = await checkPassword(body.password, env.ADMIN_PASSWORD);
+    /* كلمة السر: اللى فى KV الأول (لو اتغيرت من اللوحة)، وإلا السر الأصلى */
+    const given = typeof body.password === "string" ? body.password : body.oldPassword;
+    let stored = null;
+    if (kvOk) {
+      try { stored = await env.KV.get("admin_password"); } catch (e) { stored = null; }
+    }
+    const expected = stored || env.ADMIN_PASSWORD;
+    const okPass = expected ? await checkPassword(given, expected) : false;
     if (!okPass) {
       noteFailure(ip);
       await sleep(500);
@@ -77,7 +86,7 @@ export default {
     try {
       if (action === "repo") {
         const repo = await gh(env, `/repos/${owner(env)}/${repoName(env)}`);
-        return json({ ok: true, permissions: repo.permissions || { push: true } }, 200, cors);
+        return json({ ok: true, permissions: repo.permissions || { push: true }, canChangePassword: kvOk }, 200, cors);
       }
 
       if (action === "read") {
@@ -115,6 +124,24 @@ export default {
           sha = cur.sha;
         }
         await gh(env, contentsUrl(env, path), { method: "DELETE", body: { message, sha, branch: branch(env) } });
+        return json({ ok: true }, 200, cors);
+      }
+
+      if (action === "change-password") {
+        if (!kvOk) {
+          return json({ error: "تغيير كلمة السر مش متاح دلوقتى (مفيش مخزن مربوط بالسيرفر)." }, 503, cors);
+        }
+        const np = String(body.newPassword || "");
+        if (np.length < 8) {
+          return json({ error: "كلمة السر الجديدة لازم تكون ٨ حروف على الأقل." }, 400, cors);
+        }
+        if (np.length > 128) {
+          return json({ error: "كلمة السر الجديدة طويلة أوى (أقصى ١٢٨ حرف)." }, 400, cors);
+        }
+        if (typeof given === "string" && given === np) {
+          return json({ error: "الجديدة زى القديمة — اختار كلمة سر مختلفة." }, 400, cors);
+        }
+        await env.KV.put("admin_password", np);
         return json({ ok: true }, 200, cors);
       }
 

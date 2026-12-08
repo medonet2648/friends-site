@@ -115,3 +115,15 @@ html[data-theme="light"] .post-item input[type=file]::file-selector-button{
 /* تاريخ المنشور جنب عنوانه */
 .rep-when{display:block;font-size:11px;font-weight:400;color:rgba(212,175,55,.66);
   letter-spacing:.2px;margin-top:2px}
+
+/* ---------- تثبيت المنشور ---------- */
+.pin-btn{
+  background:transparent;border:1px solid rgba(212,175,55,.45);color:#f7e7a8;
+  border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:inherit;margin-inline-end:8px;
+}
+.pin-btn:hover{border-color:#d4af37;background:rgba(212,175,55,.12)}
+.pin-btn.is-pinned{background:linear-gradient(180deg,#f7e7a8,#d4af37);color:#241a05;border-color:transparent}
+.post-item.is-pinned{box-shadow:0 0 0 1px rgba(212,175,55,.55) inset;border-radius:12px}
+html[data-theme="light"] .pin-btn{color:#8a6a15;border-color:rgba(176,139,38,.5)}
+html[data-theme="light"] .pin-btn.is-pinned{color:#fffdf5;background:linear-gradient(180deg,#e0bf63,#b08b26)}

@@ -357,7 +357,33 @@
       row.parentNode.removeChild(row);
       renumber();
     });
+    var pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "pin-btn" + (p.pinned ? " is-pinned" : "");
+    pin.textContent = p.pinned ? "إلغاء التثبيت" : "تثبيت";
+    pin.addEventListener("click", function () {
+      var on = row.getAttribute("data-pinned") === "1";
+      if (!on) {
+        Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r) {
+          r.setAttribute("data-pinned", "");
+          r.classList.remove("is-pinned");
+          var other = r.querySelector(".pin-btn");
+          if (other) { other.classList.remove("is-pinned"); other.textContent = "تثبيت"; }
+        });
+      }
+      row.setAttribute("data-pinned", on ? "" : "1");
+      row.classList.toggle("is-pinned", !on);
+      pin.classList.toggle("is-pinned", !on);
+      pin.textContent = on ? "تثبيت" : "إلغاء التثبيت";
+      if (!on) {
+        var box = document.getElementById("postRows");
+        box.insertBefore(row, box.firstChild);
+      }
+      renumberPosts();
+      setMsg(publishMsg, on ? "اتشال التثبيت — دوس نشر." : "المنشور اتثبّت وهو أول واحد — دوس نشر.", "info");
+    });
     head.appendChild(b);
+    head.appendChild(pin);
     head.appendChild(del);
     row.appendChild(head);
 
@@ -439,6 +465,8 @@
     row.setAttribute("data-image", p.image || "");
     row.setAttribute("data-at", p.at || "");
     row.setAttribute("data-new", p.id ? "" : "1");
+    row.setAttribute("data-pinned", p.pinned ? "1" : "");
+    if (p.pinned) row.classList.add("is-pinned");
     row._pending = null;
 
     var head = document.createElement("div");
@@ -532,7 +560,13 @@
   function renderPosts(posts) {
     var box = $("#postRows");
     box.innerHTML = "";
-    (posts || []).forEach(function (p, i) { box.appendChild(postRow(p, i)); });
+    (posts || []).slice().sort(function (a, b) {
+      var pa = a && a.pinned ? 1 : 0, pb = b && b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      var ta = (a && a.at) ? (Date.parse(a.at) || 0) : Date.now();
+      var tb = (b && b.at) ? (Date.parse(b.at) || 0) : Date.now();
+      return tb - ta;
+    }).forEach(function (p, i) { box.appendChild(postRow(p, i)); });
   }
 
   function renderForm(d) {
@@ -602,6 +636,7 @@
         text: (ta && ta.value ? ta.value : "").trim(),
         position: sel ? sel.value : "below",
         at: at,
+        pinned: r.getAttribute("data-pinned") === "1",
         _row: r
       });
     });
@@ -669,6 +704,7 @@
       base.text = p.text;
       base.position = p.position === "above" ? "above" : "below";
       base.at = p.at || base.at || "";
+      if (p.pinned) base.pinned = true; else delete base.pinned;
       return base;
     }).filter(function (p) { return p.image; });
 

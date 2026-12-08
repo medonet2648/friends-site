@@ -216,7 +216,14 @@
 
   /* ---------------- المنشورات ----------------
      القسم كله بيتخفى لو مفيش منشورات. */
-  var posts = D.posts || [];
+  /* الترتيب: المثبّت الأول، وبعده الأحدث فالأقدم */
+  var posts = (D.posts || []).slice().sort(function (a, b) {
+    var pa = a && a.pinned ? 1 : 0, pb = b && b.pinned ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    var ta = (a && a.at) ? (Date.parse(a.at) || 0) : 0;
+    var tb = (b && b.at) ? (Date.parse(b.at) || 0) : 0;
+    return tb - ta;
+  });
   var postsSection = document.getElementById("posts");
   var postsGrid = document.getElementById("postsGrid");
 
@@ -226,7 +233,14 @@
       if (!p || !p.image) return;
 
       var fig = document.createElement("figure");
-      fig.className = "post";
+      fig.className = "post" + (p.pinned ? " pinned" : "");
+
+      if (p.pinned) {
+        var pinMark = document.createElement("span");
+        pinMark.className = "post-pin";
+        pinMark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/><path d="M12 14v7"/></svg><span>مثبّت</span>';
+        fig.appendChild(pinMark);
+      }
 
       var media = document.createElement("div");
       media.className = "post-media";
@@ -286,6 +300,29 @@
   });
 
   /* ---------------- حركة وتأثيرات (بدون مكتبات) ---------------- */
+  /* ---------------- ساعة الهيدر (تاريخ ووقت القاهرة) ---------------- */
+  function initClock() {
+    var el = document.getElementById("clockText");
+    if (!el) return;
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    function paint() {
+      var now = new Date();
+      var txt;
+      try {
+        var wd = new Intl.DateTimeFormat("ar-EG", { weekday: "long", timeZone: "Africa/Cairo" }).format(now);
+        var dt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" }).format(now);
+        var tm = new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(now);
+        txt = wd + " " + dt + " — " + tm;
+      } catch (e) {
+        var h = now.getHours() % 12; if (h === 0) h = 12;
+        txt = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate()) + " — " + h + ":" + two(now.getMinutes());
+      }
+      el.textContent = txt;
+    }
+    paint();
+    setInterval(paint, 15000);
+  }
+
   function initFx() {
     var reduce = false;
     try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
@@ -359,6 +396,7 @@
   }
 
   initFx();
+  initClock();
   }  /* نهاية boot */
 
   /* ---------------- تحميل البيانات ----------------

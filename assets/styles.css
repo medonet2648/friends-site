@@ -555,3 +555,19 @@ html[data-theme="light"] header.top.is-stuck{background:rgba(252,249,241,.95);
 }
 .post-media img.failed{display:none}
 .post-media:has(img.failed):before{animation:none;background:none}
+
+  /* ---------- تثبيت المنشورات + ساعة الهيدر ---------- */
+  .post{position:relative}
+  .post.pinned{border-color:rgba(212,175,55,.55);
+    box-shadow:0 0 0 1px rgba(212,175,55,.25) inset, 0 18px 40px rgba(0,0,0,.45)}
+  .post-pin{position:absolute;inset-inline-start:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;color:#2a1f05;
+    background:linear-gradient(180deg,var(--gold-l),var(--gold) 65%,var(--gold-d));
+    box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none}
+  .post-pin svg{width:12px;height:12px}
+  html[data-theme="light"] .post.pinned{border-color:rgba(176,139,38,.6);
+    box-shadow:0 0 0 1px rgba(176,139,38,.25) inset, 0 14px 30px rgba(120,96,20,.16)}
+  html[data-theme="light"] .post-pin{color:#fffdf5;background:linear-gradient(180deg,#e0bf63,#b08b26)}
+  .clock{font-size:12.5px;line-height:1.4;color:rgba(212,175,55,.72);white-space:nowrap;letter-spacing:.2px}
+  html[data-theme="light"] .clock{color:rgba(140,108,20,.9)}
+  @media (max-width:1100px){ .clock{display:none} }

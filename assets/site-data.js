@@ -76,12 +76,5 @@ window.FRIENDS_DATA = {
       "badge": ""
     }
   ],
-  "posts": [
-    {
-      "id": "post-mxf5tch1-neo",
-      "image": "assets/uploads/img-mxf5tcgr-gc4l.jpg",
-      "text": "TEST POST — تركيب شبكة هوائية",
-      "position": "above"
-    }
-  ]
+  "posts": []
 };

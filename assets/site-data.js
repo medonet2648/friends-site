@@ -76,5 +76,13 @@ window.FRIENDS_DATA = {
       "badge": ""
     }
   ],
-  "posts": []
+  "posts": [
+    {
+      "id": "post-mxf900lw-4uo",
+      "image": "assets/uploads/img-mxf8zze9-i2yh.jpg",
+      "text": "اختبار أ — هيتمسح",
+      "position": "below",
+      "at": "2026-12-08T22:05:35.600Z"
+    }
+  ]
 };

@@ -106,3 +106,14 @@ phone: "201234567890",
 - الشرايط التلاتة اللى تحت الهيرو (تركيب في 24 ساعة · ضمان على الأجهزة · دعم فني مستمر) كلام من الموك-أب اللى اتوافق عليه — راجعه وعدّله أو شيله من `index.html` لو مش دقيق.
 - الصفحة ملهاش أى صور أو خطوط من الإنترنت، فبتفتح بسرعة وبتشتغل حتى لو النت ضعيف.
 - مفيش أى بيانات سرية فى الملفات، وكلها نص عادى تقدر تعدّله من GitHub.
+
+## حسابات الزوار (ديسمبر 2026)
+
+- `account.html` + `assets/account.js`: تسجيل/دخول بالإيميل والباسورد، «حسابى» فيه بيانات الزائر وطلبات عروض السعر وحالتها.
+- الجلسة: توكن عشوائى بيتحفظ فى KV باسم `sess:<token>` لمدة ٣٠ يوم، والمتصفح بيحفظه فى localStorage وبيبعته `Authorization: Bearer`. (مش كوكى: الموقع على github.io والـWorker على workers.dev، فالكوكى طرف تالت والمتصفحات بتمنعه.)
+- كلمات سر الزوار: PBKDF2-SHA256 بـ ١٠٠ ألف دورة + salt (Cloudflare بيرفض أكتر من ١٠٠ ألف).
+- طلبات عروض السعر: `quote:<id>` فى KV + فهرس لكل زائر `uq:<sha256(email)>`، واللوحة بتقرا `admin/quotes` وبتغيّر الحالة بـ `admin/quote-status`.
+- Google OAuth: `/auth/google` و`/auth/google/callback`. محتاج سرّين على الـWorker: `GOOGLE_CLIENT_ID` و`GOOGLE_CLIENT_SECRET`، وRedirect URI:
+  `https://friends-admin.medonet2648.workers.dev/auth/google/callback`
+  وزرار جوجل بيظهر لوحده لما السرّين يتحطوا.
+- مسارات الـWorker: `signup`, `login`, `logout`, `me`, `my-quotes`, `quote` (زوار) + `admin/quotes`, `admin/quote-status` (لوحة) + `repo/read/write/delete/change-password/reset-password` (زى قبل).

@@ -1079,3 +1079,10 @@ footer{background:#0b1830;border-top-color:rgba(56,189,248,.2)}
 
 /* إخفاء فعلى للفورم المخفى */
 .acct-form[hidden],.acct-card[hidden],.acct-google[hidden]{display:none !important}
+
+/* الموبايل: زرار الدخول يفضل ظاهر */
+@media (max-width:520px){
+  .top-auth{display:flex}
+  .top-auth .btn{padding:8px 10px;font-size:11.5px}
+  #signupTop{display:none}
+}

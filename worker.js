@@ -11,7 +11,8 @@
  *   POST /read            → { content (base64), sha }
  *   POST /write           → { sha }        (commit على GitHub)
  *   POST /delete          → { ok: true }
- *   POST /change-password → { ok: true }  (بيحفظ hash + salt فى KV، مش النص)
+ *   POST /change-password → { ok: true, recoveryCode }  (hash + salt فى KV، مش النص)
+ *   POST /reset-password  → { ok: true, recoveryCode }  (بكود الاسترجاع، من غير كلمة السر)
  *
  * كل POST بياخد JSON فيه password + الحقول المطلوبة.
  * المتغيرات (vars): OWNER, REPO, BRANCH, ALLOWED_ORIGIN
@@ -61,7 +62,15 @@ export default {
       return json({ error: "السيرفر مش متظبط: ناقص ADMIN_PASSWORD أو GITHUB_TOKEN." }, 500, cors);
     }
 
+    const action = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+
+    /* استرجاع كلمة السر: مسار مستقل — مش محتاج كلمة السر الحالية،
+       عشان كده بيتعامل قبل بوابة الباسورد وليه حمايته الخاصة. */
+    if (action === "reset-password") {
+      return await handleReset(body, env, kvOk, ip, cors);
+    }
+
     if (tooManyTries(ip)) {
       return json({ error: "محاولات دخول كتير. استنى شوية وجرب تانى." }, 429, cors);
     }
@@ -87,8 +96,6 @@ export default {
       return json({ error: "كلمة السر غلط." }, 401, cors);
     }
     noteSuccess(ip);
-
-    const action = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
 
     try {
       if (action === "repo") {
@@ -151,7 +158,9 @@ export default {
         const rec = await hashPassword(np);
         await env.KV.put("admin_password", JSON.stringify(rec));
         await env.KV.put("password_changed", "1");
-        return json({ ok: true }, 200, cors);
+        const recoveryCode = await newRecoveryCode(env);
+        await env.KV.put("reset_guard", JSON.stringify({ fails: 0 }));
+        return json({ ok: true, recoveryCode }, 200, cors);
       }
 
       return json({ error: "مسار غير معروف." }, 404, cors);
@@ -264,6 +273,95 @@ async function verifyRecord(given, recordJson) {
   const iter = Number(rec.iter) > 0 ? Number(rec.iter) : PBKDF2_ITER;
   const got = await pbkdf2(given, fromB64(rec.salt), iter);
   return sameBytes(got, fromB64(rec.hash));
+}
+
+/* ---------------- كود الاسترجاع ---------------- */
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // من غير حروف/أرقام متلخبطة
+const CODE_LEN = 20;
+const CODE_GROUPS = 4;
+const RESET_MAX_FAILS = 10;
+const RESET_LOCK_MS = 15 * 60 * 1000;
+
+function makeRecoveryCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(CODE_LEN));
+  let raw = "";
+  for (let i = 0; i < CODE_LEN; i++) raw += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  const size = Math.ceil(CODE_LEN / CODE_GROUPS);
+  const parts = [];
+  for (let i = 0; i < CODE_LEN; i += size) parts.push(raw.slice(i, i + size));
+  return parts.join("-");
+}
+
+function normalizeCode(v) {
+  return String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+async function newRecoveryCode(env) {
+  const code = makeRecoveryCode();
+  await env.KV.put("recovery_hash", JSON.stringify(await hashPassword(normalizeCode(code))));
+  return code;
+}
+
+async function getResetGuard(env) {
+  try {
+    const raw = await env.KV.get("reset_guard");
+    const g = raw ? JSON.parse(raw) : null;
+    return g && typeof g === "object" ? g : { fails: 0 };
+  } catch (e) {
+    return { fails: 0 };
+  }
+}
+
+async function bumpResetGuard(env) {
+  const g = await getResetGuard(env);
+  const fails = (Number(g.fails) || 0) + 1;
+  const rec = fails >= RESET_MAX_FAILS ? { fails: 0, until: Date.now() + RESET_LOCK_MS } : { fails };
+  try { await env.KV.put("reset_guard", JSON.stringify(rec)); } catch (e) {}
+  return rec;
+}
+
+async function handleReset(body, env, kvOk, ip, cors) {
+  if (!kvOk) {
+    return json({ error: "استرجاع كلمة السر مش متاح دلوقتى (مفيش مخزن مربوط بالسيرفر)." }, 503, cors);
+  }
+  const guard = await getResetGuard(env);
+  if (Number(guard.until) > Date.now()) {
+    return json({ error: "محاولات استرجاع كتير. استنى ربع ساعة وجرب تانى." }, 429, cors);
+  }
+  if (tooManyTries(ip)) {
+    return json({ error: "محاولات كتير. استنى شوية وجرب تانى." }, 429, cors);
+  }
+
+  const code = normalizeCode(body.recoveryCode);
+  const np = String(body.newPassword || "");
+  if (!code) return json({ error: "اكتب كود الاسترجاع الأول." }, 400, cors);
+  if (np.length < 8) return json({ error: "كلمة السر الجديدة لازم تكون ٨ حروف على الأقل." }, 400, cors);
+  if (np.length > 128) return json({ error: "كلمة السر الجديدة طويلة أوى (أقصى ١٢٨ حرف)." }, 400, cors);
+
+  let storedCode = null;
+  try { storedCode = await env.KV.get("recovery_hash"); } catch (e) { storedCode = null; }
+  if (!storedCode) {
+    return json({ error: "مفيش كود استرجاع محفوظ. غيّر كلمة السر من لوحة الإدارة الأول عشان يطلع لك كود." }, 503, cors);
+  }
+
+  const ok = await verifyRecord(code, storedCode);
+  if (!ok) {
+    noteFailure(ip);
+    const g = await bumpResetGuard(env);
+    await sleep(500);
+    if (Number(g.until) > Date.now()) {
+      return json({ error: "محاولات استرجاع كتير. استنى ربع ساعة وجرب تانى." }, 429, cors);
+    }
+    return json({ error: "كود الاسترجاع غلط. اتأكد من الحروف والأرقام وجرب تانى." }, 401, cors);
+  }
+
+  noteSuccess(ip);
+  const rec = await hashPassword(np);
+  await env.KV.put("admin_password", JSON.stringify(rec));
+  await env.KV.put("password_changed", "1");
+  const newCode = await newRecoveryCode(env); // الكود القديم بقى لاغى
+  try { await env.KV.put("reset_guard", JSON.stringify({ fails: 0 })); } catch (e) {}
+  return json({ ok: true, recoveryCode: newCode }, 200, cors);
 }
 
 async function sha256(str) {

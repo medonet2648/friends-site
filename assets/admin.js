@@ -71,6 +71,31 @@
     });
   }
 
+  /* نفس النداء بس من غير كلمة السر — لمسار استرجاع كلمة السر */
+  function workerNoPass(action, payload) {
+    if (!WORKER) return Promise.reject(Object.assign(new Error("no worker url"), { status: -1 }));
+    return fetch(WORKER + "/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var err = new Error((data && data.error) || ("HTTP " + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return data || {};
+      });
+    }, function () {
+      var err = new Error("network");
+      err.status = 0;
+      throw err;
+    });
+  }
+
   function errText(err) {
     if (!err) return "حصل خطأ غير متوقع.";
     if (err.status === -1) return "السيرفر لسه مش متظبط. كلّم ميدو.";
@@ -729,11 +754,12 @@
     var btn = $("#changePassBtn");
     btn.disabled = true;
     setMsg(changePassMsg, "بحفظ…", "info");
-    worker("change-password", { password: cur, newPassword: np }).then(function () {
+    worker("change-password", { password: cur, newPassword: np }).then(function (r) {
       savePass(np);
       $("#curPass").value = "";
       $("#newPass").value = "";
       $("#newPass2").value = "";
+      if (r && r.recoveryCode) showRecovery("#recNew", "#recNewCode", r.recoveryCode);
       setMsg(changePassMsg, "كلمة السر اتغيرت ✓ — استخدم الجديدة من المرة الجاية.", "ok");
     }).catch(function (err) {
       if (err.status === 401) setMsg(changePassMsg, "كلمة السر الحالية غلط.", "err");
@@ -837,6 +863,87 @@
   $("#publishBtn").addEventListener("click", publish);
   $("#changePassBtn").addEventListener("click", changePassword);
   $("#editForm").addEventListener("submit", function (e) { e.preventDefault(); });
+
+  /* ---------------- كود الاسترجاع ---------------- */
+  function showRecovery(boxSel, codeSel, code) {
+    var box = $(boxSel), el = $(codeSel);
+    if (!box || !el) return;
+    el.textContent = code;
+    box.hidden = false;
+    box.scrollIntoView({ block: "nearest" });
+  }
+
+  function wireCopy(btnSel, codeSel) {
+    var b = $(btnSel), c = $(codeSel);
+    if (!b || !c) return;
+    b.addEventListener("click", function () {
+      var txt = (c.textContent || "").trim();
+      if (!txt) return;
+      var done = function () {
+        var old = b.textContent;
+        b.textContent = "اتنسخ ✓";
+        setTimeout(function () { b.textContent = old; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, function () {});
+      } else {
+        try {
+          var r = document.createRange();
+          r.selectNodeContents(c);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(r);
+          document.execCommand("copy");
+          sel.removeAllRanges();
+          done();
+        } catch (e) {}
+      }
+    });
+  }
+  wireCopy("#recCopy", "#recOutCode");
+  wireCopy("#recNewCopy", "#recNewCode");
+
+  var forgotLink = $("#forgotLink");
+  if (forgotLink) {
+    forgotLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      var box = $("#resetBox");
+      if (box) box.hidden = !box.hidden;
+    });
+  }
+
+  function doReset() {
+    var code = ($("#recCode").value || "").trim();
+    var p1 = $("#recPass").value || "";
+    var p2 = $("#recPass2").value || "";
+    var btn = $("#resetBtn");
+    if (!code) { setMsg($("#resetMsg"), "اكتب كود الاسترجاع الأول.", "err"); return; }
+    if (p1.length < 8) { setMsg($("#resetMsg"), "كلمة السر الجديدة لازم تكون ٨ حروف على الأقل.", "err"); return; }
+    if (p1 !== p2) { setMsg($("#resetMsg"), "التأكيد مش مطابق لكلمة السر.", "err"); return; }
+    btn.disabled = true;
+    setMsg($("#resetMsg"), "بحفظ…", "info");
+    workerNoPass("reset-password", { recoveryCode: code, newPassword: p1 }).then(function (r) {
+      savePass(p1);
+      $("#recCode").value = "";
+      $("#recPass").value = "";
+      $("#recPass2").value = "";
+      $("#passInput").value = p1;
+      if (r && r.recoveryCode) showRecovery("#recOut", "#recOutCode", r.recoveryCode);
+      setMsg($("#resetMsg"), "كلمة السر اتغيرت ✓ — احفظ الكود الجديد، وبعدها دوس «دخول» بالباسورد الجديدة.", "ok");
+    }).catch(function (err) {
+      if (err.status === 401 || err.status === 429 || err.status === 503) {
+        setMsg($("#resetMsg"), err.message || errText(err), "err");
+      } else {
+        setMsg($("#resetMsg"), errText(err), "err");
+      }
+    }).then(function () { btn.disabled = false; });
+  }
+  if ($("#resetBtn")) {
+    $("#resetBtn").addEventListener("click", doReset);
+    $("#recPass2").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); doReset(); }
+    });
+  }
 
   /* ---------------- نقطة للاختبار/التشخيص ---------------- */
   window.FRIENDS_ADMIN = {

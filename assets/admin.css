@@ -127,3 +127,16 @@ html[data-theme="light"] .post-item input[type=file]::file-selector-button{
 .post-item.is-pinned{box-shadow:0 0 0 1px rgba(212,175,55,.55) inset;border-radius:12px}
 html[data-theme="light"] .pin-btn{color:#8a6a15;border-color:rgba(176,139,38,.5)}
 html[data-theme="light"] .pin-btn.is-pinned{color:#fffdf5;background:linear-gradient(180deg,#e0bf63,#b08b26)}
+
+/* ---------- كود الاسترجاع ---------- */
+.adm-forgot{margin:12px 0 0;font-size:13px}
+.adm-forgot a{color:var(--gold,#d4af37);text-decoration:underline}
+.rec-out{margin-top:16px;padding:14px 16px;border:1px solid rgba(212,175,55,.42);border-radius:12px;
+  background:rgba(212,175,55,.07)}
+.rec-out b{display:block;font-size:13px;margin-bottom:8px;color:var(--gold,#d4af37)}
+.rec-out code{display:block;font-size:15px;letter-spacing:1.5px;padding:10px 12px;border-radius:8px;
+  background:rgba(0,0,0,.4);color:#f4e2a1;word-break:break-all;margin-bottom:10px;text-align:center}
+.rec-out .warn{margin:10px 0 0;font-size:12px;line-height:1.5;color:#e0a33a}
+html[data-theme="light"] .rec-out{background:rgba(176,139,38,.09);border-color:rgba(176,139,38,.45)}
+html[data-theme="light"] .rec-out code{background:rgba(255,255,255,.75);color:#5c4609}
+html[data-theme="light"] .rec-out .warn{color:#8a5b0d}

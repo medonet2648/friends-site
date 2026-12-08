@@ -63,6 +63,34 @@
       <span id="loginMsg" class="msg" role="status"></span>
     </div>
 
+    <p class="adm-forgot"><a href="#" id="forgotLink">نسيت كلمة السر؟</a></p>
+
+    <div id="resetBox" hidden>
+      <p class="adm-lead small">اكتب كود الاسترجاع اللى ظهر لك وقت ما غيّرت كلمة السر، واختار كلمة سر جديدة.</p>
+      <label class="fld">
+        <span>كود الاسترجاع</span>
+        <input id="recCode" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+      </label>
+      <label class="fld">
+        <span>كلمة السر الجديدة</span>
+        <input id="recPass" type="password" dir="ltr" autocomplete="new-password" spellcheck="false">
+      </label>
+      <label class="fld">
+        <span>تأكيد كلمة السر الجديدة</span>
+        <input id="recPass2" type="password" dir="ltr" autocomplete="new-password" spellcheck="false">
+      </label>
+      <div class="row">
+        <button id="resetBtn" class="btn btn-gold" type="button">تغيير كلمة السر</button>
+        <span id="resetMsg" class="msg" role="status"></span>
+      </div>
+      <div id="recOut" class="rec-out" hidden>
+        <b>كود الاسترجاع الجديد</b>
+        <code id="recOutCode" dir="ltr"></code>
+        <button id="recCopy" class="btn btn-ghost btn-sm" type="button">نسخ الكود</button>
+        <p class="warn">احفظه فى مكان آمن — مش هيظهر تانى.</p>
+      </div>
+    </div>
+
     <details class="adm-help">
       <summary>كلمة السر جاية منين؟</summary>
       <ol>
@@ -164,6 +192,12 @@
         <div class="row">
           <button id="changePassBtn" class="btn btn-gold" type="button">حفظ كلمة السر</button>
           <span id="changePassMsg" class="msg" role="status"></span>
+        </div>
+        <div id="recNew" class="rec-out" hidden>
+          <b>كود الاسترجاع بتاعك</b>
+          <code id="recNewCode" dir="ltr"></code>
+          <button id="recNewCopy" class="btn btn-ghost btn-sm" type="button">نسخ الكود</button>
+          <p class="warn">احفظه فى مكان آمن — مش هيظهر تانى. بيه تقدر ترجّع كلمة السر لو نسيتها.</p>
         </div>
       </section>
 

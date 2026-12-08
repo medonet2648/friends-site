@@ -550,6 +550,21 @@
         typeSel.appendChild(opt);
       });
     }
+    /* لو الزائر مسجل دخول: نملّى الاسم والإيميل تلقائيًا */
+    try {
+      var tk0 = localStorage.getItem("friends-user-token") || "";
+      if (tk0) {
+        fetch("https://friends-admin.medonet2648.workers.dev/me", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: tk0 })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          var nm = document.getElementById("qName");
+          if (d && d.user && d.user.name && nm && !nm.value) nm.value = d.user.name;
+        }).catch(function () {});
+      }
+    } catch (e) {}
+
     if (form) {
       form.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -573,6 +588,19 @@
           if (msgEl) { msgEl.className = "msg err"; msgEl.textContent = "رقم الواتساب لسه ما اتحددش."; }
           return;
         }
+        /* نسجّل الطلب على السيرفر كمان (لو الشبكة سمحت) عشان يظهر فى «حسابى» */
+        try {
+          var payload = { name: name, type: type, place: place, details: details };
+          var tk = "";
+          try { tk = localStorage.getItem("friends-user-token") || ""; } catch (e) {}
+          if (tk) payload.token = tk;
+          fetch("https://friends-admin.medonet2648.workers.dev/quote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(function () {});
+        } catch (e) {}
+
         if (msgEl) { msgEl.className = "msg ok"; msgEl.textContent = "بنفتح واتساب…"; }
         var win = window.open(url, "_blank", "noopener");
         if (!win) window.location.href = url;

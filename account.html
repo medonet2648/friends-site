@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابى — FRIENDS</title>
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#0c1a30">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/styles.css?v=2026-12-10c">
+</head>
+<body class="acct-page">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">
+      <span class="logo-tile">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+          <g stroke="url(#wv)" stroke-width="2.3" stroke-linecap="round">
+            <path d="M8.1 16.1a11.2 11.2 0 0 1 15.8 0" opacity=".5"/>
+            <path d="M10.3 18.3a8 8 0 0 1 11.4 0" opacity=".78"/>
+            <path d="M12.6 20.6a4.8 4.8 0 0 1 6.8 0"/>
+          </g>
+          <circle cx="16" cy="24.4" r="2.5" class="flhi"/>
+          <defs><linearGradient id="wv" x1="8" y1="13" x2="24" y2="26">
+            <stop class="s1b"/><stop offset=".5" class="s2b"/><stop offset="1" class="s3b"/></linearGradient></defs>
+        </svg>
+      </span>
+      <span class="brand-name"><b>FRIENDS</b><span>أجهزة وخدمات شبكات</span></span>
+    </a>
+    <a class="btn btn-ghost btn-sm" href="index.html">الموقع</a>
+  </div>
+</header>
+
+<main class="wrap acct">
+
+  <section id="authView" class="acct-card" hidden>
+    <h1 class="acct-h1">حسابى</h1>
+    <p class="acct-lead">سجّل دخولك عشان تتابع طلبات عروض السعر وحالتها.</p>
+
+    <div class="acct-tabs">
+      <button type="button" class="acct-tab on" data-tab="login">دخول</button>
+      <button type="button" class="acct-tab" data-tab="register">حساب جديد</button>
+    </div>
+
+    <form id="loginForm" class="acct-form">
+      <label class="fld"><span>الإيميل</span><input id="loginEmail" type="email" dir="ltr" autocomplete="email" required></label>
+      <label class="fld"><span>كلمة السر</span><input id="loginPass" type="password" dir="ltr" autocomplete="current-password" required></label>
+      <div class="acct-actions">
+        <button class="btn btn-gold" type="submit">دخول</button>
+        <span class="msg" id="loginMsg" role="status"></span>
+      </div>
+    </form>
+
+    <form id="regForm" class="acct-form" hidden>
+      <label class="fld"><span>الاسم</span><input id="regName" type="text" maxlength="80" required></label>
+      <label class="fld"><span>الإيميل</span><input id="regEmail" type="email" dir="ltr" autocomplete="email" required></label>
+      <label class="fld"><span>رقم الموبايل (اختيارى)</span><input id="regPhone" type="tel" dir="ltr" maxlength="20"></label>
+      <label class="fld"><span>كلمة السر</span><input id="regPass" type="password" dir="ltr" autocomplete="new-password" minlength="8" required></label>
+      <div class="acct-actions">
+        <button class="btn btn-gold" type="submit">إنشاء الحساب</button>
+        <span class="msg" id="regMsg" role="status"></span>
+      </div>
+    </form>
+
+    <div class="acct-google" id="googleWrap" hidden>
+      <span class="acct-or">أو</span>
+      <a class="btn acct-gbtn" id="googleBtn" href="#">الدخول بحساب جوجل</a>
+    </div>
+  </section>
+
+  <section id="acctView" class="acct-card" hidden>
+    <div class="acct-head">
+      <div>
+        <h1 class="acct-h1" id="acctName">حسابى</h1>
+        <p class="acct-lead" id="acctEmail" dir="ltr"></p>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">خروج</button>
+    </div>
+
+    <div class="acct-row">
+      <a class="btn btn-gold" href="index.html#quote">طلب عرض سعر جديد</a>
+    </div>
+
+    <h2 class="acct-h2">طلباتى</h2>
+    <div id="quotesList" class="acct-quotes"></div>
+    <p class="acct-empty" id="quotesEmpty" hidden>مفيش طلبات لسه — ابعت أول طلب عرض سعر.</p>
+  </section>
+
+  <p class="acct-note" id="acctNote" hidden></p>
+</main>
+
+<script src="assets/account.js?v=2026-12-10c" defer></script>
+</body>
+</html>

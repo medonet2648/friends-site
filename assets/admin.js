@@ -185,6 +185,7 @@
       setMsg(loginMsg, "", "");
       showPanel();
       if (repo.recoveryCode) showRecovery("#recNew", "#recNewCode", repo.recoveryCode);
+      loadQuotes();
       return load();
     }).catch(function (err) {
       dropPass();
@@ -1162,6 +1163,78 @@
     }).then(function () { btn.disabled = false; });
   }
 
+  /* ---------------- طلبات عروض السعر ---------------- */
+  var QUOTE_STATUS = [["new", "جديد"], ["contacted", "تم التواصل"], ["done", "تم"], ["canceled", "ملغى"]];
+
+  function renderQuotes(list) {
+    var box = $("#quotesAdmin");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!list || !list.length) {
+      var empty = document.createElement("p");
+      empty.className = "adm-lead small";
+      empty.textContent = "مفيش طلبات لحد الآن.";
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach(function (q) {
+      var row = document.createElement("div");
+      row.className = "rep-item";
+      var head = document.createElement("div");
+      head.className = "rep-head";
+      var b = document.createElement("b");
+      b.textContent = (q.name || "زائر") + " — " + (q.type || "طلب");
+      var st = document.createElement("select");
+      QUOTE_STATUS.forEach(function (o) {
+        var op = document.createElement("option");
+        op.value = o[0];
+        op.textContent = o[1];
+        st.appendChild(op);
+      });
+      st.value = q.status || "new";
+      st.addEventListener("change", function () {
+        setMsg($("#quotesMsg"), "بحفظ الحالة…", "info");
+        worker("admin/quote-status", { id: q.id, status: st.value }).then(function () {
+          setMsg($("#quotesMsg"), "اتحفظت الحالة ✓", "ok");
+        }).catch(function (err) {
+          setMsg($("#quotesMsg"), errText(err), "err");
+        });
+      });
+      head.appendChild(b);
+      head.appendChild(st);
+      row.appendChild(head);
+
+      var meta = document.createElement("p");
+      meta.className = "adm-lead small";
+      meta.textContent = [
+        q.email ? ("الإيميل: " + q.email) : "",
+        q.phone ? ("موبايل: " + q.phone) : "",
+        q.place ? ("المكان: " + q.place) : "",
+        q.at ? ("التاريخ: " + fmtWhen(q.at)) : ""
+      ].filter(Boolean).join(" · ");
+      row.appendChild(meta);
+
+      if (q.details) {
+        var d = document.createElement("p");
+        d.className = "adm-lead small";
+        d.textContent = q.details;
+        row.appendChild(d);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  function loadQuotes() {
+    var msg = $("#quotesMsg");
+    setMsg(msg, "بجيب الطلبات…", "info");
+    return worker("admin/quotes").then(function (r) {
+      renderQuotes(r.quotes || []);
+      setMsg(msg, "", "");
+    }).catch(function (err) {
+      setMsg(msg, errText(err), "err");
+    });
+  }
+
   /* ---------------- النشر ---------------- */
   function publish() {
     if (!state.data) { setMsg(publishMsg, "لسه مفيش بيانات محمّلة.", "err"); return; }
@@ -1221,6 +1294,7 @@
         state.text = text;
         state.data = next;
         renderPosts(next.posts || []);
+        loadQuotes();
         return Promise.all(gone.map(deleteImage)).then(function () {
           setMsg(publishMsg, "اتنشر ✓ — التحديث بيظهر على الموقع على طول (أى حد فاتح الصفحة هيتحدّث لوحده).", "ok");
         });
@@ -1282,6 +1356,8 @@
     box.lastChild.scrollIntoView({ block: "nearest" });
   });
   $("#publishBtn").addEventListener("click", publish);
+  var reloadQuotesBtn = $("#reloadQuotesBtn");
+  if (reloadQuotesBtn) reloadQuotesBtn.addEventListener("click", loadQuotes);
   $("#changePassBtn").addEventListener("click", changePassword);
   $("#editForm").addEventListener("submit", function (e) { e.preventDefault(); });
 
@@ -1381,6 +1457,7 @@
         canChangePassword = !!repo.canChangePassword;
         applyCapabilities();
         showPanel();
+        loadQuotes();
         load();
       }
       else { dropPass(); showLogin(); }

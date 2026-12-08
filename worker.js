@@ -42,6 +42,13 @@ export default {
       return json({ ok: true, service: "friends-admin", time: new Date().toISOString() }, 200, cors);
     }
 
+    const pathOnly = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
+
+    /* مسار جوجل: GET (تحويل) — قبل بوابة POST */
+    if (pathOnly === "auth/google" || pathOnly === "auth/google/callback") {
+      return await handleGoogle(request, env, url, pathOnly);
+    }
+
     if (request.method !== "POST") {
       return json({ error: "استخدم POST للطلبات." }, 405, cors);
     }
@@ -71,6 +78,15 @@ export default {
       return await handleReset(body, env, kvOk, ip, cors);
     }
 
+    /* ---------- الزوار: حساب + طلبات (مش محتاجة كلمة سر الأدمن) ---------- */
+    if (PUBLIC_ACTIONS.indexOf(action) !== -1) {
+      try {
+        return await handlePublic(action, body, env, kvOk, ip, cors);
+      } catch (e) {
+        return json({ error: "خطأ فى السيرفر: " + ((e && e.message) || "غير معروف") }, 500, cors);
+      }
+    }
+
     if (tooManyTries(ip)) {
       return json({ error: "محاولات دخول كتير. استنى شوية وجرب تانى." }, 429, cors);
     }
@@ -98,6 +114,26 @@ export default {
     noteSuccess(ip);
 
     try {
+      if (action === "admin/quotes") {
+        const byList = await listQuotes(env, 200);
+        return json({ ok: true, quotes: byList }, 200, cors);
+      }
+
+      if (action === "admin/quote-status") {
+        const id = String(body.id || "").trim();
+        const status = String(body.status || "").trim();
+        const allowed = ["new", "contacted", "done", "canceled"];
+        if (!id || allowed.indexOf(status) === -1) {
+          return json({ error: "طلب غير صحيح." }, 400, cors);
+        }
+        const rec = await getJSON(env, "quote:" + id);
+        if (!rec) return json({ error: "الطلب مش موجود." }, 404, cors);
+        rec.status = status;
+        rec.updatedAt = new Date().toISOString();
+        await env.KV.put("quote:" + id, JSON.stringify(rec));
+        return json({ ok: true }, 200, cors);
+      }
+
       if (action === "repo") {
         const repo = await gh(env, `/repos/${owner(env)}/${repoName(env)}`);
         /* لو مفيش كود استرجاع محفوظ، بنولّد واحد ونعرضه فى اللوحة مرة واحدة
@@ -239,7 +275,7 @@ async function checkPassword(given, expected) {
 }
 
 /* ---------------- hash كلمة السر (PBKDF2 + salt) ---------------- */
-const PBKDF2_ITER = 150000;
+const PBKDF2_ITER = 100000; /* الحد الأقصى المسموح فى Workers */
 
 function toB64(bytes) {
   let bin = "";
@@ -279,7 +315,7 @@ async function verifyRecord(given, recordJson) {
   let rec = null;
   try { rec = JSON.parse(recordJson); } catch (e) { rec = null; }
   if (!rec || !rec.salt || !rec.hash) return false;
-  const iter = Number(rec.iter) > 0 ? Number(rec.iter) : PBKDF2_ITER;
+  const iter = Math.min(Number(rec.iter) > 0 ? Number(rec.iter) : PBKDF2_ITER, PBKDF2_ITER);
   const got = await pbkdf2(given, fromB64(rec.salt), iter);
   return sameBytes(got, fromB64(rec.hash));
 }
@@ -432,3 +468,297 @@ function ghErrorAr(status, msg) {
   if (status === 429) return "طلبات كتير على GitHub. استنى دقيقة وجرب تانى.";
   return "حصل خطأ فى السيرفر: " + (msg || "غير معروف");
 }
+
+/* =========================================================
+   حسابات الزوار + طلبات عروض السعر + جوجل
+   الجلسة: توكن عشوائى بيتحفظ فى KV وبيتبعت فى Authorization: Bearer
+   (مش كوكى، لأن الموقع على github.io والـWorker على workers.dev —
+   الكوكى فى الحالة دى طرف تالت والمتصفحات بتمنعه).
+   ========================================================= */
+const PUBLIC_ACTIONS = [
+  "auth/config", "signup", "login", "logout", "me", "my-quotes", "quote", "forgot-password", "reset-user"
+];
+
+const SESSION_TTL = 60 * 60 * 24 * 30;   /* 30 يوم */
+const MAX_QUOTES_PER_IP_HOUR = 20;
+
+async function getJSON(env, key) {
+  try {
+    const raw = await env.KV.get(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function userKey(email) { return "user:" + String(email || "").trim().toLowerCase(); }
+
+function randomToken(bytes) {
+  const b = crypto.getRandomValues(new Uint8Array(bytes || 24));
+  let s = "";
+  for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, "0");
+  return s;
+}
+
+function validEmail(email) {
+  const e = String(email || "").trim().toLowerCase();
+  return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e) && e.length <= 160 ? e : null;
+}
+
+async function createSession(env, email) {
+  const token = randomToken(24);
+  const rec = { email: email, exp: Date.now() + SESSION_TTL * 1000 };
+  await env.KV.put("sess:" + token, JSON.stringify(rec), { expirationTtl: SESSION_TTL });
+  return token;
+}
+
+async function sessionUser(env, request, body) {
+  let token = "";
+  const auth = request.headers.get("Authorization") || "";
+  if (auth.indexOf("Bearer ") === 0) token = auth.slice(7).trim();
+  if (!token && body && body.token) token = String(body.token);
+  if (!token) return null;
+  const rec = await getJSON(env, "sess:" + token);
+  if (!rec || !rec.email) return null;
+  if (rec.exp && rec.exp < Date.now()) return null;
+  const user = await getJSON(env, userKey(rec.email));
+  return user ? { user, token } : null;
+}
+
+function publicUser(u) {
+  if (!u) return null;
+  return { email: u.email, name: u.name || "", phone: u.phone || "", provider: u.provider || "password", createdAt: u.createdAt || "" };
+}
+
+async function listQuotes(env, limit) {
+  let out = [];
+  try {
+    const list = await env.KV.list({ prefix: "quote:", limit: 1000 });
+    const keys = (list.keys || []).map((k) => k.name);
+    const recs = await Promise.all(keys.map((k) => getJSON(env, k)));
+    out = recs.filter(Boolean);
+    out.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  } catch (e) { out = []; }
+  return out.slice(0, limit || 200);
+}
+
+async function handlePublic(action, body, env, kvOk, ip, cors) {
+  if (!kvOk) return json({ error: "المخزن مش متظبط على السيرفر." }, 503, cors);
+
+  if (action === "auth/config") {
+    return json({
+      ok: true,
+      google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+      site: String(env.SITE_URL || "https://medonet2648.github.io/friends-site/")
+    }, 200, cors);
+  }
+
+  if (action === "signup") {
+    if (tooManyAuth(ip)) return json({ error: "محاولات كتير. استنى شوية." }, 429, cors);
+    const email = validEmail(body.email);
+    const pass = String(body.password || "");
+    if (!email) return json({ error: "اكتب إيميل صح." }, 400, cors);
+    if (pass.length < 8) return json({ error: "كلمة السر لازم ٨ حروف على الأقل." }, 400, cors);
+    if (pass.length > 128) return json({ error: "كلمة السر طويلة أوى." }, 400, cors);
+    const existing = await getJSON(env, userKey(email));
+    if (existing) return json({ error: "فيه حساب بالإيميل ده — جرب تدخل." }, 409, cors);
+    const rec = await hashPassword(pass);
+    const user = {
+      email: email,
+      name: String(body.name || "").slice(0, 80),
+      phone: String(body.phone || "").replace(/[^0-9+]/g, "").slice(0, 20),
+      provider: "password",
+      salt: rec.salt, hash: rec.hash, iter: rec.iter,
+      createdAt: new Date().toISOString()
+    };
+    await env.KV.put(userKey(email), JSON.stringify(user));
+    noteAuth(ip);
+    const token = await createSession(env, email);
+    return json({ ok: true, token, user: publicUser(user) }, 200, cors);
+  }
+
+  if (action === "login") {
+    if (tooManyAuth(ip)) return json({ error: "محاولات كتير. استنى شوية." }, 429, cors);
+    const email = validEmail(body.email);
+    const pass = String(body.password || "");
+    if (!email || !pass) return json({ error: "اكتب الإيميل وكلمة السر." }, 400, cors);
+    const user = await getJSON(env, userKey(email));
+    if (!user || !user.salt) {
+      await sleep(400);
+      return json({ error: "الإيميل أو كلمة السر غلط." }, 401, cors);
+    }
+    const ok = await verifyRecord(pass, JSON.stringify({ salt: user.salt, hash: user.hash, iter: user.iter }));
+    if (!ok) {
+      noteAuth(ip);
+      await sleep(400);
+      return json({ error: "الإيميل أو كلمة السر غلط." }, 401, cors);
+    }
+    noteAuthOk(ip);
+    const token = await createSession(env, user.email);
+    return json({ ok: true, token, user: publicUser(user) }, 200, cors);
+  }
+
+  if (action === "logout") {
+    const t = String(body.token || "");
+    if (t) { try { await env.KV.delete("sess:" + t); } catch (e) {} }
+    return json({ ok: true }, 200, cors);
+  }
+
+  if (action === "me") {
+    const s = await sessionUser(env, requestOf(body), body);
+    if (!s) return json({ error: "مش مسجل دخول." }, 401, cors);
+    return json({ ok: true, user: publicUser(s.user) }, 200, cors);
+  }
+
+  if (action === "my-quotes") {
+    const s = await sessionUser(env, requestOf(body), body);
+    if (!s) return json({ error: "مش مسجل دخول." }, 401, cors);
+    const uqKey = "uq:" + (await sha256(String(s.user.email).toLowerCase()));
+    const ids = (await getJSON(env, uqKey)) || [];
+    const recs = await Promise.all(ids.map((id) => getJSON(env, "quote:" + id)));
+    const mine = recs.filter(Boolean);
+    if (!mine.length) {
+      /* احتياط: لو الفهرس لسه مش ظاهر */
+      const all = await listQuotes(env, 500);
+      return json({ ok: true, quotes: all.filter((q) => q.email && q.email === s.user.email) }, 200, cors);
+    }
+    return json({ ok: true, quotes: mine }, 200, cors);
+  }
+
+  if (action === "quote") {
+    if (tooManyQuote(ip)) return json({ error: "طلبات كتير. استنى شوية." }, 429, cors);
+    const s = await sessionUser(env, requestOf(body), body);
+    const name = String(body.name || "").slice(0, 80).trim();
+    const details = String(body.details || "").slice(0, 1200).trim();
+    const type = String(body.type || "").slice(0, 80).trim();
+    const place = String(body.place || "").slice(0, 120).trim();
+    if (!name && !details) return json({ error: "اكتب اسمك أو تفاصيل الطلب." }, 400, cors);
+    const id = "q" + Date.now().toString(36) + randomToken(3);
+    const quote = {
+      id,
+      email: s ? s.user.email : "",
+      name,
+      phone: s ? (s.user.phone || "") : "",
+      type, place, details,
+      status: "new",
+      at: new Date().toISOString()
+    };
+    await env.KV.put("quote:" + id, JSON.stringify(quote));
+    /* فهرس لكل زائر: KV list بيتأخر فى الظهور، فبنقرا مفتاح واحد */
+    if (quote.email) {
+      const uqKey = "uq:" + (await sha256(quote.email.toLowerCase()));
+      const prev = (await getJSON(env, uqKey)) || [];
+      prev.unshift(id);
+      await env.KV.put(uqKey, JSON.stringify(prev.slice(0, 200)));
+    }
+    noteQuote(ip);
+    return json({ ok: true, id }, 200, cors);
+  }
+
+  return json({ error: "مسار غير معروف." }, 404, cors);
+}
+
+/* بعض المسارات بتقرا التوكن من الـbody، وsessionUser بيحتاج request —
+   بنعمل غلاف بسيط عشان الكود يفضل واحد. */
+function requestOf(body) {
+  return { headers: { get: function (k) { return k === "Authorization" && body && body.token ? "Bearer " + body.token : ""; } } };
+}
+
+/* ---------- جوجل OAuth ---------- */
+async function handleGoogle(request, env, url, path) {
+  const site = String(env.SITE_URL || "https://medonet2648.github.io/friends-site/");
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return new Response("Google login مش متظبط على السيرفر.", { status: 503 });
+  }
+  const redirectUri = url.origin + "/auth/google/callback";
+
+  if (path === "auth/google") {
+    const state = randomToken(12);
+    try { await env.KV.put("oauth:" + state, "1", { expirationTtl: 600 }); } catch (e) {}
+    const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    u.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+    u.searchParams.set("redirect_uri", redirectUri);
+    u.searchParams.set("response_type", "code");
+    u.searchParams.set("scope", "openid email profile");
+    u.searchParams.set("state", state);
+    u.searchParams.set("prompt", "select_account");
+    return Response.redirect(u.toString(), 302);
+  }
+
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const saved = state ? await getJSON(env, "oauth:" + state) : null;
+  if (!code || !saved) return Response.redirect(site + "account.html#err=state", 302);
+  try { await env.KV.delete("oauth:" + state); } catch (e) {}
+
+  const tokRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code: code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code"
+    })
+  });
+  const tok = await tokRes.json().catch(function () { return null; });
+  if (!tokRes.ok || !tok || !tok.id_token) {
+    return Response.redirect(site + "account.html#err=google", 302);
+  }
+  const claims = decodeJwtPayload(tok.id_token);
+  const email = validEmail(claims && claims.email);
+  if (!email) return Response.redirect(site + "account.html#err=email", 302);
+
+  let user = await getJSON(env, userKey(email));
+  if (!user) {
+    user = {
+      email: email,
+      name: String(claims.name || "").slice(0, 80),
+      phone: "",
+      provider: "google",
+      createdAt: new Date().toISOString()
+    };
+    await env.KV.put(userKey(email), JSON.stringify(user));
+  }
+  const session = await createSession(env, email);
+  return Response.redirect(site + "account.html#token=" + session, 302);
+}
+
+function decodeJwtPayload(jwt) {
+  try {
+    const part = String(jwt).split(".")[1];
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { return null; }
+}
+
+/* ---------- حماية بسيطة للزوار ---------- */
+const authTries = new Map();
+function tooManyAuth(ip) {
+  const r = authTries.get(ip);
+  if (!r) return false;
+  if (Date.now() - r.first > 10 * 60 * 1000) { authTries.delete(ip); return false; }
+  return r.fails >= 12;
+}
+function noteAuth(ip) {
+  const r = authTries.get(ip);
+  if (!r || Date.now() - r.first > 10 * 60 * 1000) authTries.set(ip, { first: Date.now(), fails: 1 });
+  else r.fails += 1;
+}
+function noteAuthOk(ip) { authTries.delete(ip); }
+
+const quoteTries = new Map();
+function tooManyQuote(ip) {
+  const r = quoteTries.get(ip);
+  if (!r) return false;
+  if (Date.now() - r.first > 60 * 60 * 1000) { quoteTries.delete(ip); return false; }
+  return r.count >= MAX_QUOTES_PER_IP_HOUR;
+}
+function noteQuote(ip) {
+  const r = quoteTries.get(ip);
+  if (!r || Date.now() - r.first > 60 * 60 * 1000) quoteTries.set(ip, { first: Date.now(), count: 1 });
+  else r.count += 1;
+}
+

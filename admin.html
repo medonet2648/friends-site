@@ -12,7 +12,7 @@
   try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
 </script>
 <link rel="stylesheet" href="assets/styles.css">
-<link rel="stylesheet" href="assets/admin.css?v=2026-12-09f">
+<link rel="stylesheet" href="assets/admin.css?v=2026-12-10a">
 </head>
 <body>
 
@@ -149,6 +149,62 @@
             <small>اختيارى — زى ما تحب يظهر للزائر.</small>
           </label>
         </div>
+
+        <label class="fld">
+          <span>شريط الميزات (تحت الهيدر)</span>
+          <textarea id="featList" rows="3" placeholder="شحن لأى مكان فى أنحاء الجمهورية"></textarea>
+          <small>كل ميزة فى سطر. لو فاضى الشريط مش هيظهر.</small>
+        </label>
+
+        <div class="grid2">
+          <label class="fld">
+            <span>لينك صفحة فيسبوك</span>
+            <input id="fbUrl" dir="ltr" placeholder="https://www.facebook.com/...">
+            <small>سيبها فاضية والزرار مش هيظهر.</small>
+          </label>
+          <label class="fld">
+            <span>لينك ماسنجر</span>
+            <input id="msUrl" dir="ltr" placeholder="https://m.me/...">
+            <small>سيبها فاضية والزرار مش هيظهر.</small>
+          </label>
+        </div>
+
+        <label class="fld">
+          <span>عنوان الصفحة فى جوجل</span>
+          <input id="seoTitle" placeholder="FRIENDS — أجهزة وخدمات شبكات">
+        </label>
+        <label class="fld">
+          <span>وصف الصفحة فى جوجل</span>
+          <textarea id="seoDesc" rows="2"></textarea>
+        </label>
+      </section>
+
+      <section class="adm-card">
+        <h2 class="adm-h2">إحنا مين</h2>
+        <label class="fld">
+          <span>عنوان القسم</span>
+          <input id="aboutTitle" placeholder="إحنا مين">
+        </label>
+        <label class="fld">
+          <span>النص</span>
+          <textarea id="aboutText" rows="4"></textarea>
+          <small>لو فاضى النص مش هيظهر (ساعات العمل والمنطقة والشحن بيظهروا لوحدهم).</small>
+        </label>
+        <div class="grid2">
+          <label class="fld">
+            <span>ساعات العمل</span>
+            <input id="aboutHours" placeholder="مفتوح على مدار اليوم">
+          </label>
+          <label class="fld">
+            <span>المنطقة</span>
+            <input id="aboutArea" placeholder="محافظة المنيا — مركز ملوى / بنى خالد">
+          </label>
+        </div>
+        <label class="fld">
+          <span>الشحن</span>
+          <input id="aboutShipping" placeholder="يوجد شحن لأى مكان فى أنحاء الجمهورية">
+          <small>سيبها فاضية ومش هتظهر.</small>
+        </label>
       </section>
 
       <section class="adm-card">
@@ -157,9 +213,24 @@
       </section>
 
       <section class="adm-card">
-        <h2 class="adm-h2">الأجهزة</h2>
+        <h2 class="adm-h2">الأجهزة والملحقات</h2>
+        <p class="adm-lead small">كل سجل = كارت على الموقع: صورة + اسم + مواصفات. أى حقل فاضى مش بيظهر خالص.</p>
         <div id="productRows" class="rep"></div>
-        <button id="addProductBtn" class="btn btn-ghost add-btn" type="button">+ إضافة جهاز</button>
+        <button id="addProductBtn" class="btn btn-ghost add-btn" type="button">+ إضافة جهاز / ملحق</button>
+      </section>
+
+      <section class="adm-card">
+        <h2 class="adm-h2">آراء العملاء</h2>
+        <p class="adm-lead small">لو مفيش آراء، القسم كله مش هيظهر على الموقع.</p>
+        <div id="quoteRows" class="rep"></div>
+        <button id="addQuoteBtn" class="btn btn-ghost add-btn" type="button">+ إضافة رأى</button>
+      </section>
+
+      <section class="adm-card">
+        <h2 class="adm-h2">الأسئلة الشائعة</h2>
+        <p class="adm-lead small">لو مفيش أسئلة، القسم كله مش هيظهر على الموقع.</p>
+        <div id="faqRows" class="rep"></div>
+        <button id="addFaqBtn" class="btn btn-ghost add-btn" type="button">+ إضافة سؤال</button>
       </section>
 
       <section class="adm-card">
@@ -210,6 +281,6 @@
   <small>لوحة الإدارة بتحفظ على سيرفر اللوحة، وهو بيعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده على طول.</small>
 </footer>
 
-<script src="assets/admin.js?v=2026-12-09b" defer></script>
+<script src="assets/admin.js?v=2026-12-10a" defer></script>
 </body>
 </html>

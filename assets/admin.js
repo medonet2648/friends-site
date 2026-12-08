@@ -284,9 +284,17 @@
       .catch(function () { /* لو فشل مسحها مش مشكلة */ });
   }
 
+  function collectImages(d) {
+    var out = [];
+    [((d && d.posts) || []), ((d && d.products) || [])].forEach(function (list) {
+      list.forEach(function (x) { if (x && x.image) out.push(x.image); });
+    });
+    return out;
+  }
+
   function removedImages(oldD, newD) {
-    var oldImgs = ((oldD && oldD.posts) || []).map(function (p) { return p && p.image; }).filter(Boolean);
-    var newImgs = ((newD && newD.posts) || []).map(function (p) { return p && p.image; }).filter(Boolean);
+    var oldImgs = collectImages(oldD);
+    var newImgs = collectImages(newD);
     var out = [];
     oldImgs.forEach(function (img) {
       if (img.indexOf("assets/uploads/") === 0 && newImgs.indexOf(img) === -1 && out.indexOf(img) === -1) out.push(img);
@@ -370,6 +378,8 @@
     var row = document.createElement("div");
     row.className = "rep-item prod";
     row.setAttribute("data-id", p.id || "");
+    row.setAttribute("data-image", p.image || "");
+    row._pending = null;
 
     var head = document.createElement("div");
     head.className = "rep-head";
@@ -388,23 +398,69 @@
     head.appendChild(del);
     row.appendChild(head);
 
-    var typeSel = document.createElement("select");
-    [["ap", "أكسس بوينت"], ["router", "راوتر"], ["switch", "سويتش"]].forEach(function (t) {
+    var groupSel = document.createElement("select");
+    [["device", "جهاز"], ["accessory", "ملحق"]].forEach(function (t) {
       var o = document.createElement("option");
       o.value = t[0];
       o.textContent = t[1];
-      typeSel.appendChild(o);
+      groupSel.appendChild(o);
     });
-    typeSel.value = typeOf(p);
-    row.appendChild(fld("نوع الجهاز (شكل الرسمة)", typeSel));
+    groupSel.value = p.type === "accessory" ? "accessory" : "device";
+    row.appendChild(fld("النوع", groupSel));
 
-    row.appendChild(fld("اسم الموديل", input(p.name, { ph: "سيبها فاضية ويظهر نوع الجهاز" }),
-      "لو سيبتها فاضية، الكارت هيورى نوع الجهاز (أكسس بوينت / راوتر / سويتش)."));
+    row.appendChild(fld("الاسم", input(p.name, { ph: "مثال: KT-708" }),
+      "الاسم زى ما هو — لو فاضى الكارت مش هيظهر."));
 
-    row.appendChild(fld("وصف سطر واحد", input(p.spec)));
+    row.appendChild(fld("المواصفات", area(p.spec, 3),
+      "سطر أو أكتر. لو فاضية مش هتظهر."));
 
-    row.appendChild(fld("كلمات قصيرة", input((p.features || []).join(", "), { ltr: false }),
+    row.appendChild(fld("كلمات قصيرة", input((p.features || []).join(", ")),
       "افصل بينهم بفاصلة — مثال: 5GHz, PoE, مقاوم للمياه"));
+
+    /* صورة الجهاز */
+    var imgWrap = document.createElement("div");
+    imgWrap.className = "prev-wrap";
+    var prev = document.createElement("img");
+    prev.className = "prev" + (p.image ? "" : " none");
+    prev.alt = "";
+    if (p.image) prev.src = p.image;
+    imgWrap.appendChild(prev);
+
+    var fileWrap = document.createElement("div");
+    var file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/*";
+    var clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "btn btn-ghost btn-sm";
+    clear.textContent = "مسح الصورة";
+    clear.hidden = !p.image;
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      setMsg(publishMsg, "بضغط الصورة…", "info");
+      compressImage(f).then(function (out) {
+        row._pending = out;
+        prev.src = out.dataUrl;
+        prev.classList.remove("none");
+        clear.hidden = false;
+        setMsg(publishMsg, "الصورة جاهزة (" + Math.round(out.bytes / 1024) + " كيلو) — دوس نشر.", "info");
+      }).catch(function (err) {
+        setMsg(publishMsg, "مش قادر أقرا الصورة: " + err.message, "err");
+      });
+    });
+    clear.addEventListener("click", function () {
+      row._pending = null;
+      row.setAttribute("data-image", "");
+      prev.removeAttribute("src");
+      prev.classList.add("none");
+      file.value = "";
+      clear.hidden = true;
+    });
+    fileWrap.appendChild(file);
+    fileWrap.appendChild(clear);
+    imgWrap.appendChild(fileWrap);
+    row.appendChild(fld("الصورة", imgWrap, "اختيارى — لو مفيش صورة بيظهر شكل الجهاز الذهبى."));
 
     var priceWrap = document.createElement("div");
     priceWrap.className = "grid2";
@@ -444,6 +500,94 @@
     var box = $("#productRows");
     box.innerHTML = "";
     (products || []).forEach(function (p, i) { box.appendChild(productRow(p, i)); });
+  }
+
+  function newSimpleId(prefix) {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5);
+  }
+
+  function quoteRow(t, index) {
+    t = t || {};
+    var row = document.createElement("div");
+    row.className = "rep-item";
+    row.setAttribute("data-id", t.id || "");
+
+    var head = document.createElement("div");
+    head.className = "rep-head";
+    var b = document.createElement("b");
+    b.textContent = "رأى " + (index + 1);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "حذف";
+    del.addEventListener("click", function () {
+      if (!confirm("تحذف الرأى ده؟")) return;
+      row.parentNode.removeChild(row);
+      renumberQuotes();
+    });
+    head.appendChild(b);
+    head.appendChild(del);
+    row.appendChild(head);
+
+    row.appendChild(fld("اسم العميل", input(t.name, { ph: "اسم صاحب الرأى" })));
+    row.appendChild(fld("الرأى", area(t.text, 3)));
+    return row;
+  }
+
+  function renumberQuotes() {
+    Array.prototype.forEach.call(document.querySelectorAll("#quoteRows .rep-item"), function (r, i) {
+      var b = r.querySelector(".rep-head b");
+      if (b) b.textContent = "رأى " + (i + 1);
+    });
+  }
+
+  function renderTestimonials(list) {
+    var box = $("#quoteRows");
+    if (!box) return;
+    box.innerHTML = "";
+    (list || []).forEach(function (t, i) { box.appendChild(quoteRow(t, i)); });
+  }
+
+  function faqRow(f, index) {
+    f = f || {};
+    var row = document.createElement("div");
+    row.className = "rep-item";
+    row.setAttribute("data-id", f.id || "");
+
+    var head = document.createElement("div");
+    head.className = "rep-head";
+    var b = document.createElement("b");
+    b.textContent = "سؤال " + (index + 1);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "حذف";
+    del.addEventListener("click", function () {
+      if (!confirm("تحذف السؤال ده؟")) return;
+      row.parentNode.removeChild(row);
+      renumberFaqs();
+    });
+    head.appendChild(b);
+    head.appendChild(del);
+    row.appendChild(head);
+
+    row.appendChild(fld("السؤال", input(f.q, { ph: "السؤال" })));
+    row.appendChild(fld("الجواب", area(f.a, 3)));
+    return row;
+  }
+
+  function renumberFaqs() {
+    Array.prototype.forEach.call(document.querySelectorAll("#faqRows .rep-item"), function (r, i) {
+      var b = r.querySelector(".rep-head b");
+      if (b) b.textContent = "سؤال " + (i + 1);
+    });
+  }
+
+  function renderFaqs(list) {
+    var box = $("#faqRows");
+    if (!box) return;
+    box.innerHTML = "";
+    (list || []).forEach(function (f, i) { box.appendChild(faqRow(f, i)); });
   }
 
   function fmtWhen(iso) {
@@ -597,13 +741,30 @@
   }
 
   function renderForm(d) {
-    $("#heroTitle").value = (d.texts && d.texts.heroTitle) || "";
-    $("#heroDesc").value = (d.texts && d.texts.heroDesc) || "";
+    d = d || {};
+    var T = d.texts || {};
+    var A = d.about || {};
+    var S = d.social || {};
+    var SEO = d.seo || {};
+    $("#heroTitle").value = T.heroTitle || "";
+    $("#heroDesc").value = T.heroDesc || "";
+    $("#featList").value = (T.features || []).join("\n");
     $("#phone").value = d.phone || "";
     $("#phoneDisplay").value = d.phoneDisplay || "";
-    renderTrust((d.texts && d.texts.trust) || []);
+    $("#fbUrl").value = S.facebook || "";
+    $("#msUrl").value = S.messenger || "";
+    $("#seoTitle").value = SEO.title || "";
+    $("#seoDesc").value = SEO.description || "";
+    $("#aboutTitle").value = A.title || "";
+    $("#aboutText").value = A.text || "";
+    $("#aboutHours").value = A.hours || "";
+    $("#aboutArea").value = A.area || "";
+    $("#aboutShipping").value = A.shipping || "";
+    renderTrust(T.trust || []);
     renderServices(d.services || []);
     renderProducts(d.products || []);
+    renderTestimonials(d.testimonials || []);
+    renderFaqs(d.faqs || []);
     renderPosts(d.posts || []);
   }
 
@@ -628,23 +789,45 @@
     var products = [];
     Array.prototype.forEach.call(document.querySelectorAll("#productRows .prod"), function (r) {
       var sel = r.querySelector("select");
-      var inputs = r.querySelectorAll("input[type=text]");
-      /* inputs: name, spec, features, price, priceNote, badge  (+ checkbox) */
       var texts = [];
       Array.prototype.forEach.call(r.querySelectorAll("input"), function (i) {
         if (i.type === "text") texts.push(i);
       });
-      var priceInput = texts[3];
+      var specArea = r.querySelector("textarea");
       var askBox = r.querySelector(".chk input");
       products.push({
         id: r.getAttribute("data-id") || "",
-        type: sel.value,
+        type: sel.value === "accessory" ? "accessory" : "device",
         name: texts[0].value.trim(),
-        spec: texts[1].value.trim(),
-        features: splitFeatures(texts[2].value),
-        price: askBox.checked ? "" : priceInput.value.trim(),
-        priceNote: askBox.checked ? "" : texts[4].value.trim(),
-        badge: texts[5].value.trim()
+        spec: specArea ? specArea.value.trim() : "",
+        features: splitFeatures(texts[1].value),
+        image: r.getAttribute("data-image") || "",
+        price: askBox.checked ? "" : texts[2].value.trim(),
+        priceNote: askBox.checked ? "" : texts[3].value.trim(),
+        badge: texts[4].value.trim(),
+        _row: r
+      });
+    });
+
+    var testimonials = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#quoteRows .rep-item"), function (r) {
+      var ins = r.querySelectorAll("input[type=text]");
+      var ta = r.querySelector("textarea");
+      testimonials.push({
+        id: r.getAttribute("data-id") || "",
+        name: ins[0].value.trim(),
+        text: ta ? ta.value.trim() : ""
+      });
+    });
+
+    var faqs = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#faqRows .rep-item"), function (r) {
+      var ins = r.querySelectorAll("input[type=text]");
+      var ta = r.querySelector("textarea");
+      faqs.push({
+        id: r.getAttribute("data-id") || "",
+        q: ins[0].value.trim(),
+        a: ta ? ta.value.trim() : ""
       });
     });
 
@@ -671,11 +854,23 @@
     return {
       heroTitle: $("#heroTitle").value,
       heroDesc: $("#heroDesc").value,
+      features: String($("#featList").value || "").split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean),
       trust: trust,
       phone: ($("#phone").value || "").replace(/[^0-9]/g, ""),
       phoneDisplay: ($("#phoneDisplay").value || "").trim(),
+      facebook: ($("#fbUrl").value || "").trim(),
+      messenger: ($("#msUrl").value || "").trim(),
+      seoTitle: ($("#seoTitle").value || "").trim(),
+      seoDesc: ($("#seoDesc").value || "").trim(),
+      aboutTitle: ($("#aboutTitle").value || "").trim(),
+      aboutText: ($("#aboutText").value || "").trim(),
+      aboutHours: ($("#aboutHours").value || "").trim(),
+      aboutArea: ($("#aboutArea").value || "").trim(),
+      aboutShipping: ($("#aboutShipping").value || "").trim(),
       services: services,
       products: products,
+      testimonials: testimonials,
+      faqs: faqs,
       posts: posts
     };
   }
@@ -687,7 +882,43 @@
     if (!next.texts) next.texts = {};
     next.texts.heroTitle = form.heroTitle;
     next.texts.heroDesc = form.heroDesc;
+    next.texts.features = form.features;
     next.texts.trust = form.trust.filter(function (t) { return t.title || t.desc; });
+
+    if (!next.social) next.social = {};
+    next.social.facebook = form.facebook;
+    next.social.messenger = form.messenger;
+
+    if (!next.seo) next.seo = {};
+    next.seo.title = form.seoTitle;
+    next.seo.description = form.seoDesc;
+
+    if (!next.about) next.about = {};
+    next.about.title = form.aboutTitle;
+    next.about.text = form.aboutText;
+    next.about.hours = form.aboutHours;
+    next.about.area = form.aboutArea;
+    next.about.shipping = form.aboutShipping;
+
+    var oldT = {};
+    (cur.testimonials || []).forEach(function (t) { if (t && t.id) oldT[t.id] = t; });
+    next.testimonials = form.testimonials.map(function (t) {
+      var base = (t.id && oldT[t.id]) ? JSON.parse(JSON.stringify(oldT[t.id])) : {};
+      base.id = t.id || newSimpleId("q");
+      base.name = t.name;
+      base.text = t.text;
+      return base;
+    }).filter(function (t) { return t.text || t.name; });
+
+    var oldF = {};
+    (cur.faqs || []).forEach(function (f) { if (f && f.id) oldF[f.id] = f; });
+    next.faqs = form.faqs.map(function (f) {
+      var base = (f.id && oldF[f.id]) ? JSON.parse(JSON.stringify(oldF[f.id])) : {};
+      base.id = f.id || newSimpleId("faq");
+      base.q = f.q;
+      base.a = f.a;
+      return base;
+    }).filter(function (f) { return f.q || f.a; });
 
     var oldSvc = {};
     (cur.services || []).forEach(function (s) { if (s && s.id) oldSvc[s.id] = s; });
@@ -712,6 +943,7 @@
       base.name = p.name;
       base.spec = p.spec;
       base.features = p.features;
+      base.image = p.image || "";
       base.price = p.price;
       base.priceNote = p.priceNote;
       base.badge = p.badge;
@@ -783,7 +1015,8 @@
     var btn = $("#publishBtn");
     btn.disabled = true;
 
-    var uploads = form.posts.filter(function (p) { return p._row && p._row._pending; });
+    var uploads = form.posts.filter(function (p) { return p._row && p._row._pending; })
+      .concat(form.products.filter(function (p) { return p._row && p._row._pending; }));
     setMsg(publishMsg, uploads.length ? "برفع الصور…" : "بنشر…", "info");
 
     var chain = Promise.resolve();
@@ -852,8 +1085,21 @@
   });
   $("#addProductBtn").addEventListener("click", function () {
     var box = $("#productRows");
-    box.appendChild(productRow({ type: "ap", name: "", spec: "", features: [], price: "", priceNote: "", badge: "" }, box.children.length));
+    box.appendChild(productRow({ type: "device", name: "", spec: "", features: [], image: "", price: "", priceNote: "", badge: "" }, box.children.length));
     renumber();
+    box.lastChild.scrollIntoView({ block: "nearest" });
+  });
+  $("#addQuoteBtn").addEventListener("click", function () {
+    var box = $("#quoteRows");
+    box.appendChild(quoteRow({ name: "", text: "" }, box.children.length));
+    renumberQuotes();
+    box.lastChild.scrollIntoView({ block: "nearest" });
+  });
+  $("#addFaqBtn").addEventListener("click", function () {
+    var box = $("#faqRows");
+    box.appendChild(faqRow({ q: "", a: "" }, box.children.length));
+    renumberFaqs();
+    box.lastChild.scrollIntoView({ block: "nearest" });
   });
   $("#addPostBtn").addEventListener("click", function () {
     var box = $("#postRows");

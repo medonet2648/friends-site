@@ -1,0 +1,18 @@
+{
+  "name": "FRIENDS — أجهزة وخدمات شبكات",
+  "short_name": "FRIENDS",
+  "description": "أجهزة شبكات أصلية وتركيب وصيانة الشبكات الهوائية — المنيا، ملوى / بنى خالد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070a",
+  "theme_color": "#0c0a07",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

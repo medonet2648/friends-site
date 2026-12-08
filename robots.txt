@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /assets/admin.js
+Disallow: /assets/admin.css
+
+Sitemap: https://medonet2648.github.io/friends-site/sitemap.xml

@@ -6,16 +6,56 @@
 <title>FRIENDS — أجهزة وخدمات شبكات</title>
 <meta name="description" content="أجهزة شبكات (أكسس بوينت، راوتر، سويتش) وخدمات تركيب وصيانة الشبكات الهوائية.">
 <meta name="theme-color" content="#0c0a07">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://medonet2648.github.io/friends-site/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FRIENDS">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="https://medonet2648.github.io/friends-site/">
+<meta property="og:title" id="ogTitle" content="FRIENDS — أجهزة وخدمات شبكات">
+<meta property="og:description" id="ogDesc" content="أجهزة شبكات أصلية وتركيب وصيانة الشبكات الهوائية — محافظة المنيا، مركز ملوى / بنى خالد. شحن لأى مكان فى أنحاء الجمهورية.">
+<meta property="og:image" content="https://medonet2648.github.io/friends-site/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FRIENDS — أجهزة وخدمات شبكات">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" id="twTitle" content="FRIENDS — أجهزة وخدمات شبكات">
+<meta name="twitter:description" id="twDesc" content="أجهزة شبكات أصلية وتركيب وصيانة الشبكات الهوائية — محافظة المنيا، مركز ملوى / بنى خالد. شحن لأى مكان فى أنحاء الجمهورية.">
+<meta name="twitter:image" content="https://medonet2648.github.io/friends-site/assets/og-image.jpg">
 
 <script>
   try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/styles.css?v=2026-12-09e">
+<link rel="stylesheet" href="assets/styles.css?v=2026-12-10a">
 <script src="assets/site-data.js" defer></script>
-<script src="assets/app.js?v=2026-12-09d" defer></script>
+<script src="assets/app.js?v=2026-12-10a" defer></script>
 </head>
 <body>
+
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <div class="tb-clock">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>
+      <span id="clockText"></span>
+    </div>
+    <div class="tb-links">
+      <a class="tb-link js-wa" href="#contact" data-wa="support">الدعم الفني</a>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <a class="tb-link js-wa" href="#contact" data-wa="contact">تواصل معنا</a>
+      <label class="tb-lang" title="اللغة">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg>
+        <select id="langSel" aria-label="اللغة">
+          <option value="ar" selected>عربى</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</div>
 
 <header class="top">
   <div class="wrap top-in">
@@ -38,30 +78,48 @@
       </span>
     </a>
 
-    <div class="clock" id="clock" aria-label="التاريخ والوقت"><span id="clockText"></span></div>
-
     <nav class="main">
       <a href="#" class="active">الرئيسية</a>
-      <a href="#products">الأجهزة</a>
       <a href="#services">الخدمات</a>
-      <a href="#contact">تواصل</a>
+      <a href="#products">الأجهزة</a>
+      <a href="#quote">الأسعار</a>
+      <a href="#about">حولنا</a>
+      <a href="#posts">من شغلنا</a>
+      <a href="#contact">اتصل بنا</a>
     </nav>
+
+    <div class="top-soc" id="topSoc" hidden>
+      <a class="top-soc-btn" data-social="messenger" aria-label="ماسنجر" title="ماسنجر" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.3 2 1.9 6.1 1.9 11.3c0 2.9 1.2 5.5 3.2 7.2v3.4l3-1.6c.9.2 1.9.4 2.9.4 5.7 0 10.1-4.1 10.1-9.4S17.7 2 12 2Zm1 12.6-2.4-2.5-4.6 2.5 5-5.3 2.4 2.5 4.5-2.5-4.9 5.3Z"/></svg>
+      </a>
+      <a class="top-soc-btn" data-social="facebook" aria-label="فيسبوك" title="فيسبوك" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.3h2.5l.4-2.9h-2.9V9c0-.8.2-1.4 1.5-1.4h1.5V5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.6V21h2.9Z"/></svg>
+      </a>
+    </div>
 
     <button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الفاتح والغامق">
       <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>
       <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
       <span class="lbl">وضع فاتح</span>
     </button>
-    <a class="btn btn-gold js-wa" href="#contact" data-wa="header">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.36-1.4a9.85 9.85 0 0 0 4.68 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.77 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.06-1.04.24-3.5-.72-2.96-1.16-4.83-4.2-4.98-4.4-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.45.27-.29.59-.36.79-.36.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.05.9 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.45.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.2-.29.39-.24.66-.14.27.1 1.71.81 2 .96.29.15.49.22.56.34.07.13.07.75-.17 1.42Z"/></svg>
-      اطلب على واتساب
-    </a>
+
+    <div class="top-auth">
+      <a class="btn btn-ghost btn-sm" id="loginTop" href="admin.html">دخول</a>
+      <a class="btn btn-gold btn-sm" id="signupTop" href="#quote">إنشاء حساب</a>
+    </div>
   </div>
 </header>
 
-<div class="clock-bar"><span id="clockTextM"></span></div>
+<div class="feat-strip" id="featStrip" hidden><div class="wrap feat-strip-in" id="featStripIn"></div></div>
 
-<section class="hero">
+<section class="hero-slider" id="heroSlider" hidden aria-label="عروض">
+  <div class="hs-track" id="hsTrack"></div>
+  <button class="hs-nav hs-prev" id="hsPrev" type="button" aria-label="السابق">‹</button>
+  <button class="hs-nav hs-next" id="hsNext" type="button" aria-label="التالى">›</button>
+  <div class="hs-dots" id="hsDots"></div>
+</section>
+
+<section class="hero" id="heroFallback">
   <div class="wrap">
     <div class="hero-grid">
       <div>
@@ -69,7 +127,7 @@
         <h1 class="js-hero-title">أجهزة شبكات <span class="g">أصلية</span><br>وتركيب يتظبط من أول مرة</h1>
         <p class="lede js-hero-desc">توريد وتركيب أجهزة الشبكات الهوائية، وضبط التوزيع والسرعات، وصيانة دورية — بشغل نضيف ومتابعة بعد التركيب.</p>
         <div class="hero-actions">
-          <a class="btn btn-gold" href="#contact">اطلب عرض سعر</a>
+          <a class="btn btn-gold" href="#services">اكتشف خدماتنا الآن</a>
           <a class="btn btn-ghost" href="#products">شوف الأجهزة</a>
         </div>
         <div class="hero-note">
@@ -90,26 +148,22 @@
             <radialGradient id="halo"><stop stop-opacity=".28" class="s2"/><stop offset="1" stop-opacity="0" class="s2"/></radialGradient>
           </defs>
           <circle cx="210" cy="150" r="150" fill="url(#halo)"/>
-          <!-- signal arcs -->
           <g stroke="url(#goldStroke)" stroke-width="1.6" opacity=".55">
             <path d="M120 62a128 128 0 0 1 180 0" opacity=".35"/>
             <path d="M143 88a96 96 0 0 1 134 0" opacity=".55"/>
             <path d="M166 113a63 63 0 0 1 88 0" opacity=".8"/>
           </g>
-          <!-- tower -->
           <g stroke="url(#goldStroke)" stroke-width="2.4" stroke-linecap="round">
             <path d="M210 128v150"/>
             <path d="M210 128 168 278M210 128l42 150"/>
             <path d="M186 208h48M196 172h28"/>
             <path d="M160 278h100"/>
           </g>
-          <!-- antenna dishes -->
           <g stroke="url(#goldStroke)" stroke-width="2.2">
             <rect x="196" y="112" width="28" height="18" rx="3" class="sbody"/>
             <path d="M199 112v-9M221 112v-9"/>
           </g>
           <circle cx="210" cy="121" r="3" class="flhi"/>
-          <!-- nodes -->
           <g class="fl2">
             <circle cx="104" cy="196" r="3.4"/><circle cx="316" cy="182" r="3.4"/>
             <circle cx="128" cy="250" r="2.6" opacity=".75"/><circle cx="300" cy="252" r="2.6" opacity=".75"/>
@@ -139,120 +193,48 @@
   </div>
 </section>
 
+<section class="cards5" id="cards5" hidden>
+  <div class="wrap">
+    <div class="cards5-grid" id="cards5Grid"></div>
+  </div>
+</section>
+
+<section class="why" id="why" hidden>
+  <div class="wrap why-in">
+    <div class="why-visual" aria-hidden="true">
+      <svg viewBox="0 0 220 220" width="100%" fill="none">
+        <circle cx="110" cy="110" r="86" stroke="url(#goldStroke2)" stroke-width="1.4" opacity=".5"/>
+        <circle cx="110" cy="110" r="64" stroke="url(#goldStroke2)" stroke-width="1.2" opacity=".3" stroke-dasharray="6 8"/>
+        <path d="M110 46l48 22v34c0 30-20 52-48 62-28-10-48-32-48-62V68l48-22Z" class="sbody" stroke="url(#goldStroke2)" stroke-width="2.4"/>
+        <path d="M88 108l16 16 30-32" stroke="url(#goldStroke2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="goldStroke2" x1="40" y1="40" x2="180" y2="180"><stop class="s1"/><stop offset=".55" class="s2"/><stop offset="1" class="s3"/></linearGradient></defs>
+      </svg>
+    </div>
+    <div class="why-body">
+      <small>ليه تختارنا؟</small>
+      <h2 class="js-why-title">ليه تختارنا؟</h2>
+      <ul class="why-list" id="whyList"></ul>
+      <a class="btn btn-gold" href="#quote">اطلب عرض سعر</a>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="products">
   <div class="wrap">
     <div class="sec-head">
       <div class="t">
-        <small>الأجهزة</small>
-        <h2>معدات الشبكة <em>الأساسية</em></h2>
-        <p>أكسس بوينت، راوتر، وسويتش — كل جهاز بيجي متظبط وجاهز للتركيب.</p>
+        <small>الأجهزة والملحقات</small>
+        <h2>معدات <em>الشبكة</em></h2>
+        <p>أجهزة الشبكة والملحقات المتاحة عندنا.</p>
       </div>
       <div class="rule"></div>
     </div>
 
-    <div class="grid-3">
+    <div class="grid-3" id="devicesGrid"></div>
 
-      <!-- access point -->
-      <div class="frame">
-        <article class="card" data-product="ap" data-type="ap">
-          <div class="thumb">
-            <span class="badge js-badge hidden">الأكثر طلبًا</span>
-            <svg width="230" height="150" viewBox="0 0 230 150" fill="none">
-              <ellipse cx="112" cy="132" rx="56" ry="7" opacity=".12" class="fl2"/>
-              <rect x="72" y="40" width="64" height="84" rx="11" stroke="url(#g1)" stroke-width="2.2" class="sbody"/>
-              <path d="M84 58h40M84 68h24" stroke-width="2" opacity=".32" stroke-linecap="round" class="st2"/>
-              <circle cx="90" cy="108" r="2.7" class="flhi"/>
-              <circle cx="100" cy="108" r="2.7" opacity=".45" class="fl2"/>
-              <path d="M104 124v9M74 133h58" stroke="url(#g1)" stroke-width="2.4" stroke-linecap="round"/>
-              <g stroke="url(#g1)" stroke-width="2" stroke-linecap="round" fill="none">
-                <path d="M148 76a17 17 0 0 1 0 24" opacity=".95"/>
-                <path d="M158 68a30 30 0 0 1 0 40" opacity=".62"/>
-                <path d="M168 60a43 43 0 0 1 0 56" opacity=".36"/>
-              </g>
-              <defs><linearGradient id="g1" x1="72" y1="40" x2="170" y2="130">
-                <stop class="s1"/><stop offset=".6" class="s2"/><stop offset="1" class="s3"/></linearGradient></defs>
-            </svg>
-          </div>
-          <div class="card-body">
-            <span class="cat">أكسس بوينت</span>
-            <h3><span class="js-name ph">اسم الجهاز</span></h3>
-            <p class="spec js-spec"></p>
-            <div class="chips js-features"></div>
-            <div class="price-row">
-              <div class="price"><small class="js-price-note hidden">السعر</small><b class="js-price ask">اسأل عن السعر</b></div>
-              <a class="order js-order" href="#contact">اطلب</a>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <!-- router -->
-      <div class="frame">
-        <article class="card" data-product="router" data-type="router">
-          <div class="thumb">
-            <span class="badge js-badge hidden">شارة</span>
-            <svg width="230" height="150" viewBox="0 0 230 150" fill="none">
-              <ellipse cx="115" cy="130" rx="70" ry="7" opacity=".12" class="fl2"/>
-              <path d="M74 84V44M115 84V38M156 84V44" stroke="url(#g2)" stroke-width="3.2" stroke-linecap="round"/>
-              <circle cx="74" cy="40" r="3.4" class="flhi"/><circle cx="115" cy="34" r="3.4" class="flhi"/><circle cx="156" cy="40" r="3.4" class="flhi"/>
-              <rect x="58" y="82" width="114" height="34" rx="6" stroke="url(#g2)" stroke-width="2.2" class="sbody"/>
-              <rect x="69" y="90" width="52" height="18" rx="2" opacity=".14" class="fl2"/>
-              <g class="flhi"><circle cx="146" cy="95" r="2.4"/><circle cx="154" cy="95" r="2.4" opacity=".55"/><circle cx="162" cy="95" r="2.4" opacity=".3"/></g>
-              <path d="M74 116v8M88 116v8M102 116v8M116 116v8" stroke-width="2" opacity=".5" stroke-linecap="round" class="st2"/>
-              <defs><linearGradient id="g2" x1="58" y1="34" x2="172" y2="124">
-                <stop class="s1"/><stop offset=".6" class="s2"/><stop offset="1" class="s3"/></linearGradient></defs>
-            </svg>
-          </div>
-          <div class="card-body">
-            <span class="cat">راوتر</span>
-            <h3><span class="js-name ph">اسم الجهاز</span></h3>
-            <p class="spec js-spec"></p>
-            <div class="chips js-features"></div>
-            <div class="price-row">
-              <div class="price"><small class="js-price-note hidden">السعر</small><b class="js-price ask">اسأل عن السعر</b></div>
-              <a class="order js-order" href="#contact">اطلب</a>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <!-- switch -->
-      <div class="frame">
-        <article class="card" data-product="switch" data-type="switch">
-          <div class="thumb">
-            <span class="badge js-badge hidden">شارة</span>
-            <svg width="230" height="150" viewBox="0 0 230 150" fill="none">
-              <ellipse cx="115" cy="126" rx="72" ry="7" opacity=".12" class="fl2"/>
-              <rect x="48" y="74" width="134" height="38" rx="5" stroke="url(#g3)" stroke-width="2.2" class="sbody"/>
-              <rect x="48" y="74" width="134" height="6" rx="3" opacity=".16" class="fl2"/>
-              <g class="fl2">
-                <rect x="60" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="76" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="92" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="108" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="124" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="140" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-                <rect x="156" y="88" width="13" height="10" rx="1.6" opacity=".9"/>
-              </g>
-              <g class="flhi"><circle cx="62" cy="105" r="1.9"/><circle cx="70" cy="105" r="1.9" opacity=".6"/><circle cx="78" cy="105" r="1.9" opacity=".3"/></g>
-              <path d="M150 105h18" stroke-width="2" opacity=".45" stroke-linecap="round" class="st2"/>
-              <defs><linearGradient id="g3" x1="48" y1="74" x2="182" y2="112">
-                <stop class="s1"/><stop offset=".6" class="s2"/><stop offset="1" class="s3"/></linearGradient></defs>
-            </svg>
-          </div>
-          <div class="card-body">
-            <span class="cat">سويتش</span>
-            <h3><span class="js-name ph">اسم الجهاز</span></h3>
-            <p class="spec js-spec"></p>
-            <div class="chips js-features"></div>
-            <div class="price-row">
-              <div class="price"><small class="js-price-note hidden">السعر</small><b class="js-price ask">اسأل عن السعر</b></div>
-              <a class="order js-order" href="#contact">اطلب</a>
-            </div>
-          </div>
-        </article>
-      </div>
-
+    <div id="accWrap" hidden>
+      <h3 class="sub-head"><i></i> ملحقات</h3>
+      <div class="grid-3" id="accessoriesGrid"></div>
     </div>
   </div>
 </section>
@@ -314,6 +296,78 @@
   </div>
 </section>
 
+<section class="block about" id="about" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="t">
+        <small>إحنا مين</small>
+        <h2 class="js-about-title">إحنا مين</h2>
+      </div>
+      <div class="rule"></div>
+    </div>
+    <div class="about-grid">
+      <div class="about-text js-about-text" hidden></div>
+      <div class="about-facts" id="aboutFacts"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block quotes" id="testimonials" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="t">
+        <small>آراء العملاء</small>
+        <h2>كلام <em>العملاء</em></h2>
+      </div>
+      <div class="rule"></div>
+    </div>
+    <div class="quotes-grid" id="quotesGrid"></div>
+  </div>
+</section>
+
+<section class="block faq" id="faq" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="t">
+        <small>أسئلة شائعة</small>
+        <h2>أسئلة <em>بتتكرر</em></h2>
+      </div>
+      <div class="rule"></div>
+    </div>
+    <div class="faq-list" id="faqList"></div>
+  </div>
+</section>
+
+<section class="block quote-band" id="quote">
+  <div class="wrap">
+    <div class="quote-box">
+      <div class="quote-copy">
+        <small>عرض سعر</small>
+        <h2>اطلب <em>عرض سعر</em></h2>
+        <p>اكتب البيانات، والطلب يتبعت على واتساب جاهز بالاسم والنوع والمكان والتفاصيل.</p>
+      </div>
+      <form class="quote-form" id="quoteForm" autocomplete="off">
+        <label class="fld"><span>الاسم</span>
+          <input id="qName" type="text" maxlength="60" placeholder="اسمك">
+        </label>
+        <label class="fld"><span>نوع الطلب</span>
+          <select id="qType"></select>
+        </label>
+        <label class="fld"><span>المكان</span>
+          <input id="qPlace" type="text" maxlength="80" placeholder="مثال: ملوى — بنى خالد">
+        </label>
+        <label class="fld"><span>التفاصيل</span>
+          <textarea id="qDetails" rows="3" maxlength="500" placeholder="عدد الأجهزة، المسافة، احتياجك…"></textarea>
+        </label>
+        <div class="quote-actions">
+          <button class="btn btn-gold" type="submit">ابعت الطلب على واتساب</button>
+          <span class="msg" id="quoteMsg" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
 <section class="block cta-band" id="contact">
   <div class="wrap">
     <div class="cta-box">
@@ -365,6 +419,20 @@
         <span>دخول الإدارة</span>
       </a>
     </div>
+    <div class="foot-social">
+      <a class="soc js-wa" href="#contact" data-wa="footer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.36-1.4a9.85 9.85 0 0 0 4.68 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.77 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.06-1.04.24-3.5-.72-2.96-1.16-4.83-4.2-4.98-4.4-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.45.27-.29.59-.36.79-.36.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.05.9 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.45.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.2-.29.39-.24.66-.14.27.1 1.71.81 2 .96.29.15.49.22.56.34.07.13.07.75-.17 1.42Z"/></svg>
+        <span>واتساب</span>
+      </a>
+      <a class="soc" data-social="messenger" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.3 2 1.9 6.1 1.9 11.3c0 2.9 1.2 5.5 3.2 7.2v3.4l3-1.6c.9.2 1.9.4 2.9.4 5.7 0 10.1-4.1 10.1-9.4S17.7 2 12 2Zm1 12.6-2.4-2.5-4.6 2.5 5-5.3 2.4 2.5 4.5-2.5-4.9 5.3Z"/></svg>
+        <span>ماسنجر</span>
+      </a>
+      <a class="soc" data-social="facebook" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.3h2.5l.4-2.9h-2.9V9c0-.8.2-1.4 1.5-1.4h1.5V5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.6V21h2.9Z"/></svg>
+        <span>فيسبوك</span>
+      </a>
+    </div>
     <a class="wa js-phone" href="#contact">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.36-1.4a9.85 9.85 0 0 0 4.68 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.77 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.06-1.04.24-3.5-.72-2.96-1.16-4.83-4.2-4.98-4.4-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.45.27-.29.59-.36.79-.36.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.05.9 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.45.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.2-.29.39-.24.66-.14.27.1 1.71.81 2 .96.29.15.49.22.56.34.07.13.07.75-.17 1.42Z"/></svg>
       <span class="js-phone-text"></span>
@@ -373,6 +441,17 @@
 </footer>
 
 
+<div class="floaters" id="floaters">
+  <a class="fab fab-wa js-wa" href="#contact" data-wa="float" aria-label="اطلب على واتساب" title="اطلب على واتساب">
+    <svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.36-1.4a9.85 9.85 0 0 0 4.68 1.2h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.77 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.06-1.04.24-3.5-.72-2.96-1.16-4.83-4.2-4.98-4.4-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.45.27-.29.59-.36.79-.36.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.05.9 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.45.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.2-.29.39-.24.66-.14.27.1 1.71.81 2 .96.29.15.49.22.56.34.07.13.07.75-.17 1.42Z"/></svg>
+  </a>
+  <a class="fab fab-ms" data-social="messenger" hidden aria-label="ماسنجر" title="ماسنجر">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.3 2 1.9 6.1 1.9 11.3c0 2.9 1.2 5.5 3.2 7.2v3.4l3-1.6c.9.2 1.9.4 2.9.4 5.7 0 10.1-4.1 10.1-9.4S17.7 2 12 2Zm1 12.6-2.4-2.5-4.6 2.5 5-5.3 2.4 2.5 4.5-2.5-4.9 5.3Z"/></svg>
+  </a>
+  <a class="fab fab-fb" data-social="facebook" hidden aria-label="فيسبوك" title="فيسبوك">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.3h2.5l.4-2.9h-2.9V9c0-.8.2-1.4 1.5-1.4h1.5V5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.6V21h2.9Z"/></svg>
+  </a>
+</div>
 
 </body>
 </html>

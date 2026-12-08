@@ -1076,3 +1076,6 @@ footer{background:#0b1830;border-top-color:rgba(56,189,248,.2)}
 .acct-empty{color:#5b6b80;font-size:13.5px}
 .acct-note{color:#a12b2b;font-size:13px;text-align:center}
 @media (max-width:760px){ .acct{padding:24px 0 50px} .acct-card{padding:20px 16px} }
+
+/* إخفاء فعلى للفورم المخفى */
+.acct-form[hidden],.acct-card[hidden],.acct-google[hidden]{display:none !important}

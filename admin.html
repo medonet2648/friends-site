@@ -180,6 +180,29 @@
       </section>
 
       <section class="adm-card">
+        <h2 class="adm-h2">الصفحة الرئيسية (سلايدر + كروت + ليه تختارنا؟)</h2>
+        <p class="adm-lead small">لو مفيش شرائح، الصفحة بتعرض الهيرو العادى. كروت الميزات بحد أقصى ٥.</p>
+
+        <div class="fld"><span>شرائح السلايدر</span></div>
+        <div id="slideRows" class="rep"></div>
+        <button id="addSlideBtn" class="btn btn-ghost add-btn" type="button">+ إضافة شريحة</button>
+
+        <div class="fld"><span>كروت الميزات (٥)</span></div>
+        <div id="cardRows" class="rep"></div>
+        <button id="addCardBtn" class="btn btn-ghost add-btn" type="button">+ إضافة كارت</button>
+
+        <label class="fld">
+          <span>عنوان «ليه تختارنا؟»</span>
+          <input id="whyTitle" placeholder="ليه تختارنا؟">
+        </label>
+        <label class="fld">
+          <span>نقاط «ليه تختارنا؟»</span>
+          <textarea id="whyItems" rows="4" placeholder="كل نقطة فى سطر"></textarea>
+          <small>كل نقطة فى سطر. لو فاضى القسم مش هيظهر.</small>
+        </label>
+      </section>
+
+      <section class="adm-card">
         <h2 class="adm-h2">إحنا مين</h2>
         <label class="fld">
           <span>عنوان القسم</span>
@@ -281,6 +304,6 @@
   <small>لوحة الإدارة بتحفظ على سيرفر اللوحة، وهو بيعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده على طول.</small>
 </footer>
 
-<script src="assets/admin.js?v=2026-12-10a" defer></script>
+<script src="assets/admin.js?v=2026-12-10b" defer></script>
 </body>
 </html>

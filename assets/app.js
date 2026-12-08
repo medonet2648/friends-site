@@ -217,8 +217,11 @@
         d.addEventListener("click", function () { go(i); });
         dots.appendChild(d);
       });
-      document.getElementById("hsPrev").addEventListener("click", function () { go(cur - 1); });
-      document.getElementById("hsNext").addEventListener("click", function () { go(cur + 1); });
+      var prevBtn = document.getElementById("hsPrev");
+      var nextBtn = document.getElementById("hsNext");
+      prevBtn.addEventListener("click", function () { go(cur - 1); });
+      nextBtn.addEventListener("click", function () { go(cur + 1); });
+      if (slides.length < 2) { prevBtn.hidden = true; nextBtn.hidden = true; dots.hidden = true; }
       if (slides.length > 1) {
         var timer = setInterval(function () {
           if (!document.hidden) go(cur + 1);
@@ -656,6 +659,21 @@
 
         postsGrid.appendChild(fig);
       });
+      /* آخر ٣ مستجدات + «عرض الكل» */
+      var moreBtn = document.getElementById("postsMore");
+      var allPosts = Array.prototype.slice.call(postsGrid.children);
+      if (moreBtn) {
+        if (allPosts.length > 3) {
+          allPosts.forEach(function (el, i) { if (i >= 3) el.classList.add("post-hidden"); });
+          moreBtn.hidden = false;
+          moreBtn.addEventListener("click", function () {
+            allPosts.forEach(function (el) { el.classList.remove("post-hidden"); });
+            moreBtn.hidden = true;
+          });
+        } else {
+          moreBtn.hidden = true;
+        }
+      }
       postsSection.hidden = !postsGrid.children.length;
     }
 

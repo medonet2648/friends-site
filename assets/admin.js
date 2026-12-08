@@ -286,7 +286,7 @@
 
   function collectImages(d) {
     var out = [];
-    [((d && d.posts) || []), ((d && d.products) || [])].forEach(function (list) {
+    [((d && d.posts) || []), ((d && d.products) || []), (((d && d.hero) || {}).slides || [])].forEach(function (list) {
       list.forEach(function (x) { if (x && x.image) out.push(x.image); });
     });
     return out;
@@ -500,6 +500,119 @@
     var box = $("#productRows");
     box.innerHTML = "";
     (products || []).forEach(function (p, i) { box.appendChild(productRow(p, i)); });
+  }
+
+  var CARD_ICONS = [["wifi","واى فاى"],["speed","سرعة"],["shield","أمان"],["card","دفع"],["chart","إحصائيات"],["support","دعم"],["install","تركيب"],["box","جهاز"],["star","تميّز"]];
+
+  function slideRow(sl, index) {
+    sl = sl || {};
+    var row = document.createElement("div");
+    row.className = "rep-item";
+    row.setAttribute("data-image", sl.image || "");
+    row._pending = null;
+
+    var head = document.createElement("div");
+    head.className = "rep-head";
+    var b = document.createElement("b");
+    b.textContent = "شريحة " + (index + 1);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "حذف";
+    del.addEventListener("click", function () {
+      if (!confirm("تحذف الشريحة؟")) return;
+      row.parentNode.removeChild(row);
+    });
+    head.appendChild(b);
+    head.appendChild(del);
+    row.appendChild(head);
+
+    var wrap = document.createElement("div");
+    wrap.className = "prev-wrap";
+    var prev = document.createElement("img");
+    prev.className = "prev" + (sl.image ? "" : " none");
+    prev.alt = "";
+    if (sl.image) prev.src = sl.image;
+    wrap.appendChild(prev);
+    var fileWrap = document.createElement("div");
+    var file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      compressImage(f).then(function (out) {
+        row._pending = out;
+        prev.src = out.dataUrl;
+        prev.classList.remove("none");
+      }).catch(function () {});
+    });
+    fileWrap.appendChild(file);
+    wrap.appendChild(fileWrap);
+    row.appendChild(fld("صورة الخلفية", wrap));
+
+    row.appendChild(fld("العنوان", input(sl.title, { ph: "اتصل بالعالم *بسرعة أكبر*" }),
+      "حط <code>*نجمتين*</code> حوالين الكلمة اللى عايزها ذهبى."));
+    row.appendChild(fld("سطر الوصف", area(sl.desc, 2)));
+    var two = document.createElement("div");
+    two.className = "grid2";
+    two.appendChild(fld("نص الزرار", input(sl.btn, { ph: "اكتشف خدماتنا الآن" })));
+    two.appendChild(fld("لينك الزرار", input(sl.href, { ltr: true, ph: "#services" })));
+    row.appendChild(two);
+    return row;
+  }
+
+  function renderSlides(list) {
+    var box = $("#slideRows");
+    if (!box) return;
+    box.innerHTML = "";
+    (list || []).forEach(function (sl, i) { box.appendChild(slideRow(sl, i)); });
+  }
+
+  function cardRow(c, index) {
+    c = c || {};
+    var row = document.createElement("div");
+    row.className = "rep-item";
+    var head = document.createElement("div");
+    head.className = "rep-head";
+    var b = document.createElement("b");
+    b.textContent = "كارت " + (index + 1);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "حذف";
+    del.addEventListener("click", function () {
+      if (!confirm("تحذف الكارت؟")) return;
+      row.parentNode.removeChild(row);
+    });
+    head.appendChild(b);
+    head.appendChild(del);
+    row.appendChild(head);
+
+    var iconSel = document.createElement("select");
+    CARD_ICONS.forEach(function (t) {
+      var o = document.createElement("option");
+      o.value = t[0];
+      o.textContent = t[1];
+      iconSel.appendChild(o);
+    });
+    iconSel.value = c.icon || "wifi";
+    row.appendChild(fld("الأيقونة", iconSel));
+    row.appendChild(fld("العنوان", input(c.title)));
+    row.appendChild(fld("سطر الوصف", input(c.desc)));
+    var two = document.createElement("div");
+    two.className = "grid2";
+    two.appendChild(fld("نص الزرار", input(c.btn, { ph: "تعرف أكثر" })));
+    two.appendChild(fld("لينك الزرار", input(c.href, { ltr: true, ph: "#services" })));
+    row.appendChild(two);
+    return row;
+  }
+
+  function renderCards(list) {
+    var box = $("#cardRows");
+    if (!box) return;
+    box.innerHTML = "";
+    (list || []).forEach(function (c, i) { box.appendChild(cardRow(c, i)); });
   }
 
   function newSimpleId(prefix) {
@@ -760,6 +873,12 @@
     $("#aboutHours").value = A.hours || "";
     $("#aboutArea").value = A.area || "";
     $("#aboutShipping").value = A.shipping || "";
+    var H = d.hero || {};
+    renderSlides(H.slides || []);
+    renderCards(d.cards || []);
+    var W = d.why || {};
+    if ($("#whyTitle")) $("#whyTitle").value = W.title || "";
+    if ($("#whyItems")) $("#whyItems").value = (W.items || []).join("\n");
     renderTrust(T.trust || []);
     renderServices(d.services || []);
     renderProducts(d.products || []);
@@ -851,7 +970,40 @@
       });
     });
 
+    var slides = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#slideRows .rep-item"), function (r) {
+      var ins = r.querySelectorAll("input[type=text]");
+      var ta = r.querySelector("textarea");
+      slides.push({
+        image: r.getAttribute("data-image") || "",
+        title: ins[0].value.trim(),
+        desc: ta ? ta.value.trim() : "",
+        btn: ins[1].value.trim(),
+        href: ins[2].value.trim(),
+        _row: r
+      });
+    });
+
+    var cards = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#cardRows .rep-item"), function (r) {
+      var sel = r.querySelector("select");
+      var ins = r.querySelectorAll("input[type=text]");
+      cards.push({
+        icon: sel.value,
+        title: ins[0].value.trim(),
+        desc: ins[1].value.trim(),
+        btn: ins[2].value.trim(),
+        href: ins[3].value.trim()
+      });
+    });
+
+    var whyTitleEl = $("#whyTitle"), whyItemsEl = $("#whyItems");
+
     return {
+      slides: slides,
+      cards: cards,
+      whyTitle: whyTitleEl ? whyTitleEl.value.trim() : "",
+      whyItems: whyItemsEl ? String(whyItemsEl.value || "").split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean) : [],
       heroTitle: $("#heroTitle").value,
       heroDesc: $("#heroDesc").value,
       features: String($("#featList").value || "").split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean),
@@ -884,6 +1036,15 @@
     next.texts.heroDesc = form.heroDesc;
     next.texts.features = form.features;
     next.texts.trust = form.trust.filter(function (t) { return t.title || t.desc; });
+
+    next.hero = next.hero || {};
+    next.hero.slides = form.slides.filter(function (s) { return s.image || s.title; }).map(function (s) {
+      return { image: s.image || "", title: s.title, desc: s.desc, btn: s.btn, href: s.href };
+    });
+    next.cards = form.cards.filter(function (c) { return c.title || c.desc; }).slice(0, 5);
+    next.why = next.why || {};
+    next.why.title = form.whyTitle || "ليه تختارنا؟";
+    next.why.items = form.whyItems;
 
     if (!next.social) next.social = {};
     next.social.facebook = form.facebook;
@@ -1016,7 +1177,8 @@
     btn.disabled = true;
 
     var uploads = form.posts.filter(function (p) { return p._row && p._row._pending; })
-      .concat(form.products.filter(function (p) { return p._row && p._row._pending; }));
+      .concat(form.products.filter(function (p) { return p._row && p._row._pending; }))
+      .concat(form.slides.filter(function (s) { return s._row && s._row._pending; }));
     setMsg(publishMsg, uploads.length ? "برفع الصور…" : "بنشر…", "info");
 
     var chain = Promise.resolve();
@@ -1087,6 +1249,18 @@
     var box = $("#productRows");
     box.appendChild(productRow({ type: "device", name: "", spec: "", features: [], image: "", price: "", priceNote: "", badge: "" }, box.children.length));
     renumber();
+    box.lastChild.scrollIntoView({ block: "nearest" });
+  });
+  var addSlideBtn = $("#addSlideBtn");
+  if (addSlideBtn) addSlideBtn.addEventListener("click", function () {
+    var box = $("#slideRows");
+    box.appendChild(slideRow({ image: "", title: "", desc: "", btn: "", href: "" }, box.children.length));
+    box.lastChild.scrollIntoView({ block: "nearest" });
+  });
+  var addCardBtn = $("#addCardBtn");
+  if (addCardBtn) addCardBtn.addEventListener("click", function () {
+    var box = $("#cardRows");
+    box.appendChild(cardRow({ icon: "wifi", title: "", desc: "", btn: "", href: "" }, box.children.length));
     box.lastChild.scrollIntoView({ block: "nearest" });
   });
   $("#addQuoteBtn").addEventListener("click", function () {

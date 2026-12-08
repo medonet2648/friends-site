@@ -1026,3 +1026,13 @@ footer{background:#0b1830;border-top-color:rgba(56,189,248,.2)}
 .duo .sec-head .t h2{font-size:22px}
 .duo .sec-head .t small{font-size:11.5px}
 @media (max-width:980px){ .duo{grid-template-columns:1fr} }
+
+/* رسمة الجهاز على كارت فاتح: خطوط واضحة بدون مستطيل غامق */
+.thumb .art svg .sbody{fill:#f7fbff;stroke-width:2.2}
+.thumb .art svg{filter:none}
+.thumb .art svg path,.thumb .art svg rect,.thumb .art svg circle{stroke:url(#artg)}
+.thumb .art svg .flhi{fill:#1d6fd8;stroke:none}
+.thumb .art svg .fl2{fill:#93b8e6;stroke:none}
+
+/* إلغاء أنيميشن الظهور: الأقسام تبان كاملة من أول لحظة */
+.rv,.rv.in{opacity:1 !important;transform:none !important;transition:none !important}

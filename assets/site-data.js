@@ -83,6 +83,13 @@ window.FRIENDS_DATA = {
       "text": "اختبار أ — هيتمسح",
       "position": "below",
       "at": "2026-12-08T22:05:35.600Z"
+    },
+    {
+      "id": "post-mxf9054j-5tl",
+      "image": "assets/uploads/img-mxf9043g-q7hw.jpg",
+      "text": "اختبار ب — هيتمسح",
+      "position": "below",
+      "at": "2026-12-08T22:05:41.692Z"
     }
   ]
 };

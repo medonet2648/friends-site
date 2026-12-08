@@ -69,6 +69,9 @@
       .replace(/\n/g, "<br>");
   }
 
+  function boot(data) {
+  D = data;
+
   /* ---------------- نصوص الصفحة ---------------- */
   var T = D.texts || {};
 
@@ -256,5 +259,32 @@
   /* ---------------- تنبيه فى الكونسول بس (مش بيظهر للزوار) ---------------- */
   if (!D.phone && window.console && console.info) {
     console.info("[FRIENDS] ناقص قبل النشر: رقم الواتساب");
+  }
+  }  /* نهاية boot */
+
+  /* ---------------- تحميل البيانات ----------------
+     بنجيب site-data.js بطلب جديد كل مرة (query فريد + no-store) عشان أى
+     نشر من اللوحة يظهر فورًا من غير hard refresh. لو الطلب فشل (نت واقف
+     أو الملف مفتوح من الجهاز) بنرجع للنسخة اللى اتحمّلت بالسكربت العادى. */
+  function parseData(txt) {
+    var i = txt.indexOf("{"), j = txt.lastIndexOf("}");
+    if (i < 0 || j <= i) throw new Error("bad data");
+    return JSON.parse(txt.slice(i, j + 1));
+  }
+
+  var started = false;
+  function start(data) {
+    if (started) return;
+    started = true;
+    boot(data && typeof data === "object" ? data : {});
+  }
+
+  if (window.fetch) {
+    fetch("assets/site-data.js?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (txt) { start(parseData(txt)); })
+      .catch(function () { start(window.FRIENDS_DATA || {}); });
+  } else {
+    start(window.FRIENDS_DATA || {});
   }
 })();

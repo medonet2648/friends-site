@@ -736,7 +736,9 @@ html[data-theme="light"] .msg.err{color:#a12b2b}
 html[data-theme="light"] .msg.ok{color:#2f6b2f}
 
 /* ---------- أزرار عائمة ---------- */
-.floaters{position:fixed;inset-inline-start:20px;bottom:20px;z-index:26;display:flex;flex-direction:column;gap:10px}
+.floaters{position:fixed;inset-inline-start:20px;bottom:20px;z-index:26;display:flex;flex-direction:column;gap:10px;
+  transition:opacity .22s ease,transform .22s ease}
+.floaters.is-off{opacity:0;transform:translateY(12px);pointer-events:none}
 .fab{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;text-decoration:none;
   box-shadow:0 14px 30px rgba(0,0,0,.5);transition:transform .18s ease,box-shadow .2s ease}
 .fab:active{transform:scale(.94)}

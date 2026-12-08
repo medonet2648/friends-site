@@ -856,3 +856,16 @@
     start(window.FRIENDS_DATA || {});
   }
 })();
+
+/* الفوتر فيه نفس أزرار السوشيال، فبنخفى الأزرار العائمة لما الفوتر يبان
+   عشان ما تغطيش محتواه على الموبايل. */
+(function () {
+  var fl = document.getElementById("floaters");
+  var ft = document.querySelector("footer");
+  if (!fl || !ft || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      fl.classList.toggle("is-off", e.isIntersecting && e.intersectionRatio > 0.25);
+    });
+  }, { threshold: [0, 0.25, 0.5] }).observe(ft);
+})();

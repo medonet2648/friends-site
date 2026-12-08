@@ -76,21 +76,5 @@ window.FRIENDS_DATA = {
       "badge": ""
     }
   ],
-  "posts": [
-    {
-      "id": "post-test-old",
-      "image": "assets/uploads/img-test-a.jpg",
-      "text": "اختبار قديم",
-      "position": "below",
-      "at": "2026-12-08T20:00:00Z"
-    },
-    {
-      "id": "post-test-new",
-      "image": "assets/uploads/img-test-b.jpg",
-      "text": "اختبار جديد مثبت",
-      "position": "below",
-      "at": "2026-12-08T22:00:00Z",
-      "pinned": true
-    }
-  ]
+  "posts": []
 };

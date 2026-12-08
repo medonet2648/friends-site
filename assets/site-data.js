@@ -71,8 +71,8 @@ window.FRIENDS_DATA = {
     ]
   },
   "social": {
-    "facebook": "",
-    "messenger": ""
+    "facebook": "https://www.facebook.com/yassenrabee00",
+    "messenger": "https://m.me/yassenrabee00"
   },
   "texts": {
     "heroTitle": "أجهزة شبكات *أصلية*\nوتركيب يتظبط من أول مرة",

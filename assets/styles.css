@@ -577,3 +577,12 @@ html[data-theme="light"] header.top.is-stuck{background:rgba(252,249,241,.95);
       color:rgba(212,175,55,.75);white-space:nowrap;letter-spacing:.1px;font-weight:500}
     html[data-theme="light"] .clock-m{color:rgba(140,108,20,.9)}
   }
+
+/* ---------- ساعة الهيدر: سطر صغير على الموبايل (نسخة نهائية أعلى الأولوية) ---------- */
+.clock-m{display:none}
+@media (max-width:1100px){
+  .clock{display:none}
+  .clock-m{display:block;font-size:11px;line-height:1.35;margin-top:3px;
+    color:rgba(212,175,55,.75);white-space:nowrap;letter-spacing:.1px;font-weight:500}
+  html[data-theme="light"] .clock-m{color:rgba(140,108,20,.9)}
+}

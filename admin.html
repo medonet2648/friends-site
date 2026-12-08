@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة إدارة FRIENDS</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c0a07">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+<script>
+  try{ if(localStorage.getItem('friends-theme')==='light'){document.documentElement.setAttribute('data-theme','light');} }catch(e){}
+</script>
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">
+      <span class="logo-tile">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+          <g stroke="url(#wv)" stroke-width="2.3" stroke-linecap="round">
+            <path d="M8.1 16.1a11.2 11.2 0 0 1 15.8 0" opacity=".5"/>
+            <path d="M10.3 18.3a8 8 0 0 1 11.4 0" opacity=".78"/>
+            <path d="M12.6 20.6a4.8 4.8 0 0 1 6.8 0"/>
+          </g>
+          <circle cx="16" cy="24.4" r="2.5" class="flhi"/>
+          <defs><linearGradient id="wv" x1="8" y1="13" x2="24" y2="26">
+            <stop class="s1b"/><stop offset=".5" class="s2b"/><stop offset="1" class="s3b"/></linearGradient></defs>
+        </svg>
+      </span>
+      <span class="brand-name">
+        <b>FRIENDS</b>
+        <span>لوحة الإدارة</span>
+      </span>
+    </a>
+
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الفاتح والغامق">
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+      <span class="lbl">وضع فاتح</span>
+    </button>
+    <a class="btn btn-ghost" href="index.html">الموقع</a>
+  </div>
+</header>
+
+<main class="wrap adm">
+
+  <!-- ============ الدخول ============ -->
+  <section id="loginView" class="adm-card">
+    <h1 class="adm-h1">دخول لوحة الإدارة</h1>
+    <p class="adm-lead">الصق توكن GitHub بتاعك. التوكن بيتخزن على الجهاز ده بس (فى المتصفح)، ومش بيتبعت لأى مكان غير <code>api.github.com</code>.</p>
+
+    <label class="fld">
+      <span>توكن GitHub</span>
+      <input id="tokenInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_... أو ghp_...">
+    </label>
+
+    <div class="row">
+      <button id="loginBtn" class="btn btn-gold" type="button">دخول</button>
+      <span id="loginMsg" class="msg" role="status"></span>
+    </div>
+
+    <details class="adm-help">
+      <summary>إزاى أعمل التوكن؟ (مرة واحدة بس)</summary>
+      <ol>
+        <li>افتح GitHub ← <b>Settings</b> ← <b>Developer settings</b> ← <b>Personal access tokens</b> ← <b>Fine-grained tokens</b> ← <b>Generate new token</b>.</li>
+        <li><b>Repository access:</b> اختار <b>Only select repositories</b> ← <code>friends-site</code>.</li>
+        <li><b>Permissions</b> ← <b>Repository permissions</b> ← <b>Contents</b> ← <b>Read and write</b>. (مش محتاج أى صلاحية تانية)</li>
+        <li><b>Generate token</b> ← انسخ التوكن والصقه هنا.</li>
+        <li>لو ضاع منك: اعمل <b>Revoke</b> للقديم واعمل واحد جديد.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ اللوحة ============ -->
+  <section id="panelView" hidden>
+    <div class="adm-card adm-bar">
+      <div class="adm-bar-t">
+        <b>متصل</b>
+        <span id="repoLine" class="muted" dir="ltr">medonet2648/friends-site</span>
+      </div>
+      <div class="row">
+        <button id="reloadBtn" class="btn btn-ghost" type="button">تحديث من GitHub</button>
+        <button id="logoutBtn" class="btn btn-ghost" type="button">خروج</button>
+      </div>
+    </div>
+
+    <div id="loadMsg" class="msg msg-block" role="status"></div>
+
+    <form id="editForm" autocomplete="off">
+
+      <section class="adm-card">
+        <h2 class="adm-h2">النصوص والرقم</h2>
+
+        <label class="fld">
+          <span>العنوان الرئيسى</span>
+          <textarea id="heroTitle" rows="2"></textarea>
+          <small>حط <code>*نجمتين*</code> حوالين الكلمة اللى عايزها ذهبى. سطر جديد = سطر جديد فى الصفحة.</small>
+        </label>
+
+        <label class="fld">
+          <span>الوصف تحت العنوان</span>
+          <textarea id="heroDesc" rows="3"></textarea>
+        </label>
+
+        <div class="fld">
+          <span>الشرايط التلاتة (تحت الهيرو)</span>
+          <div id="trustRows" class="rep"></div>
+        </div>
+
+        <div class="grid2">
+          <label class="fld">
+            <span>رقم الواتساب (صيغة دولية)</span>
+            <input id="phone" dir="ltr" inputmode="numeric" placeholder="201002364188">
+            <small>كود البلد + الرقم، من غير <code>+</code> ومن غير صفر فى الأول.</small>
+          </label>
+          <label class="fld">
+            <span>الرقم المكتوب على الصفحة</span>
+            <input id="phoneDisplay" dir="ltr" placeholder="01002364188">
+            <small>اختيارى — زى ما تحب يظهر للزائر.</small>
+          </label>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <h2 class="adm-h2">الخدمات</h2>
+        <div id="serviceRows" class="rep"></div>
+      </section>
+
+      <section class="adm-card">
+        <h2 class="adm-h2">الأجهزة</h2>
+        <div id="productRows" class="rep"></div>
+        <button id="addProductBtn" class="btn btn-ghost add-btn" type="button">+ إضافة جهاز</button>
+      </section>
+
+      <div class="adm-publish">
+        <button id="publishBtn" class="btn btn-gold big" type="button">نشر التعديلات</button>
+        <div id="publishMsg" class="msg" role="status"></div>
+      </div>
+
+    </form>
+  </section>
+
+</main>
+
+<footer class="adm-foot wrap">
+  <small>لوحة الإدارة بتعدّل ملف <code>assets/site-data.js</code> فى المستودع وتعمل Commit على <code>main</code> — والموقع بيتحدّث لوحده خلال دقيقة.</small>
+</footer>
+
+<script src="assets/admin.js" defer></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 /* =========================================================
    FRIENDS — تشغيل الموقع
-   (مش محتاج تعدّل هنا؛ البيانات كلها فى site-data.js)
+   (مش محتاج تعدّل هنا؛ البيانات كلها فى site-data.js
+    أو من لوحة الإدارة admin.html)
    ========================================================= */
 (function () {
   "use strict";
@@ -45,6 +46,7 @@
       link.href = url;
       link.target = "_blank";
       link.rel = "noopener";
+      link.classList.remove("is-off");
     } else {
       link.href = "#contact";
       link.classList.add("is-off");
@@ -52,16 +54,73 @@
     }
   }
 
-  /* ---------------- كروت الأجهزة ---------------- */
-  var missing = [];
+  function q(rootEl, sel) { return rootEl ? rootEl.querySelector(sel) : null; }
 
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* *كلمة* تبقى ذهبى · سطر جديد يبقى <br> */
+  function richText(s) {
+    return esc(s)
+      .replace(/\*([^*\n]+)\*/g, '<span class="g">$1</span>')
+      .replace(/\n/g, "<br>");
+  }
+
+  /* ---------------- نصوص الصفحة ---------------- */
+  var T = D.texts || {};
+
+  if (T.heroTitle) {
+    var h1 = q(document, ".js-hero-title");
+    if (h1) h1.innerHTML = richText(T.heroTitle);
+  }
+  if (T.heroDesc) {
+    var lede = q(document, ".js-hero-desc");
+    if (lede) lede.textContent = T.heroDesc;
+  }
+  var trust = T.trust || [];
+  Array.prototype.forEach.call(document.querySelectorAll(".stat"), function (stat, i) {
+    var item = trust[i];
+    if (!item) return;
+    var tEl = q(stat, ".js-trust-title");
+    var dEl = q(stat, ".js-trust-desc");
+    if (tEl && item.title) tEl.textContent = item.title;
+    if (dEl && item.desc) dEl.textContent = item.desc;
+  });
+
+  /* ---------------- الخدمات ---------------- */
+  var services = D.services || [];
+  Array.prototype.forEach.call(document.querySelectorAll("[data-service]"), function (card) {
+    var id = card.getAttribute("data-service");
+    var svc = services.filter(function (s) { return s.id === id; })[0] || null;
+    var title = svc && svc.title ? svc.title : "";
+    var desc = svc && svc.desc ? svc.desc : "";
+
+    var tEl = q(card, ".js-svc-title");
+    var dEl = q(card, ".js-svc-desc");
+    if (tEl && title) tEl.textContent = title;
+    if (dEl && desc) dEl.textContent = desc;
+    if (!title && tEl) title = tEl.textContent;
+
+    wire(q(card, ".js-order"), (D.waIntro || "") + " عايز خدمة: " + title);
+  });
+
+  /* ---------------- الأجهزة ----------------
+     الكروت التلاتة اللى فى index.html بتستخدم كقوالب حسب النوع،
+     وبعدها بنبنى الكروت من البيانات (عشان تقدر تزوّد أو تمسح جهاز). */
+  var grid = q(document, "#products .grid-3");
+  var templates = {};
   Array.prototype.forEach.call(document.querySelectorAll("[data-product]"), function (card) {
-    var id = card.getAttribute("data-product");
-    var p = (D.products || []).filter(function (x) { return x.id === id; })[0] || {};
-    function q(sel) { return card.querySelector(sel); }
+    var type = card.getAttribute("data-type") || "ap";
+    if (!templates[type]) templates[type] = card.closest(".frame") || card;
+  });
+  var fallback = templates.ap || templates.router || templates.switch || null;
 
-    var catEl = q(".cat");
-    var nameEl = q(".js-name");
+  function fillCard(card, p) {
+    var catEl = q(card, ".cat");
+    var nameEl = q(card, ".js-name");
     if (p.name) {
       nameEl.textContent = p.name;
       nameEl.classList.remove("ph");
@@ -70,14 +129,13 @@
       nameEl.textContent = catEl.textContent.trim();
       nameEl.classList.remove("ph");
       catEl.classList.add("hidden");
-    } else {
-      missing.push("اسم جهاز (" + id + ")");
     }
 
-    var specEl = q(".js-spec");
-    if (p.spec) { specEl.textContent = p.spec; } else { specEl.classList.add("hidden"); }
+    var specEl = q(card, ".js-spec");
+    if (p.spec) { specEl.textContent = p.spec; specEl.classList.remove("hidden"); }
+    else { specEl.classList.add("hidden"); }
 
-    var featsEl = q(".js-features");
+    var featsEl = q(card, ".js-features");
     var feats = p.features || [];
     featsEl.innerHTML = "";
     feats.forEach(function (f) {
@@ -87,37 +145,55 @@
       featsEl.appendChild(s);
     });
     if (!feats.length) featsEl.classList.add("hidden");
+    else featsEl.classList.remove("hidden");
 
-    var priceEl = q(".js-price");
-    var noteEl = q(".js-price-note");
+    var priceEl = q(card, ".js-price");
+    var noteEl = q(card, ".js-price-note");
     if (p.price) {
       priceEl.textContent = p.price;
       priceEl.classList.remove("ph", "ask");
       if (p.priceNote) { noteEl.textContent = p.priceNote; noteEl.classList.remove("hidden"); }
+      else { noteEl.classList.add("hidden"); }
     } else {
-      /* مفيش سعر: بدل ما يبقى فاضى بنكتب اسأل عن السعر */
       priceEl.textContent = "اسأل عن السعر";
       priceEl.classList.remove("ph");
       priceEl.classList.add("ask");
       noteEl.classList.add("hidden");
     }
 
-    var badgeEl = q(".js-badge");
+    var badgeEl = q(card, ".js-badge");
     if (p.badge) {
+      if (!badgeEl) {
+        badgeEl = document.createElement("span");
+        badgeEl.className = "badge js-badge";
+        var thumb = q(card, ".thumb");
+        if (thumb) thumb.insertBefore(badgeEl, thumb.firstChild);
+      }
       badgeEl.textContent = p.badge;
       badgeEl.classList.remove("hidden");
+    } else if (badgeEl) {
+      badgeEl.classList.add("hidden");
     }
 
-    var order = q(".js-order");
-    var label = p.name || (catEl ? catEl.textContent.trim() : id);
-    wire(order, (D.waIntro || "") + " عايز أعرف سعر ومواصفات: " + label);
-  });
+    var label = p.name || (catEl ? catEl.textContent.trim() : "") || "جهاز";
+    wire(q(card, ".js-order"), (D.waIntro || "") + " عايز أعرف سعر ومواصفات: " + label);
+  }
 
-  /* ---------------- كروت الخدمات ---------------- */
-  Array.prototype.forEach.call(document.querySelectorAll("[data-service]"), function (card) {
-    var title = card.getAttribute("data-service");
-    wire(card.querySelector(".js-order"), (D.waIntro || "") + " عايز خدمة: " + title);
-  });
+  var products = D.products || [];
+  if (grid && fallback) {
+    var built = document.createDocumentFragment();
+    products.forEach(function (p) {
+      var tpl = templates[p.type] || fallback;
+      var node = tpl.cloneNode(true);
+      var card = node.querySelector("[data-product]") || node;
+      card.setAttribute("data-product", p.id || "");
+      card.setAttribute("data-type", p.type || "ap");
+      fillCard(card, p);
+      built.appendChild(node);
+    });
+    grid.innerHTML = "";
+    grid.appendChild(built);
+  }
 
   /* ---------------- أزرار الواتساب العامة ---------------- */
   Array.prototype.forEach.call(document.querySelectorAll(".js-wa"), function (a) {
@@ -128,6 +204,7 @@
   var shown = D.phoneDisplay || D.phone || "";
   Array.prototype.forEach.call(document.querySelectorAll(".js-phone"), function (a) {
     if (!shown) { a.classList.add("hidden"); return; }
+    a.classList.remove("hidden");
     if (a.classList.contains("btn")) a.textContent = "اتصل: " + shown;
     a.href = "tel:" + String(D.phone || "").replace(/[^0-9+]/g, "");
     var t = a.querySelector(".js-phone-text");
@@ -138,8 +215,7 @@
   });
 
   /* ---------------- تنبيه فى الكونسول بس (مش بيظهر للزوار) ---------------- */
-  if (!D.phone) missing.push("رقم الواتساب");
-  if (missing.length && window.console && console.info) {
-    console.info("[FRIENDS] ناقص قبل النشر:", missing.join(" · "));
+  if (!D.phone && window.console && console.info) {
+    console.info("[FRIENDS] ناقص قبل النشر: رقم الواتساب");
   }
 })();

@@ -76,5 +76,12 @@ window.FRIENDS_DATA = {
       "badge": ""
     }
   ],
-  "posts": []
+  "posts": [
+    {
+      "id": "post-mxf66t4m-rfk",
+      "image": "assets/uploads/img-mxf66rek-mkjl.jpg",
+      "text": "الاصدقاء",
+      "position": "below"
+    }
+  ]
 };

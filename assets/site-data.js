@@ -83,13 +83,6 @@ window.FRIENDS_DATA = {
       "text": "الاصدقاء",
       "position": "below",
       "at": "2026-12-08T20:46:55Z"
-    },
-    {
-      "id": "post-mxf7tz0e-2ex",
-      "image": "assets/uploads/img-mxf7txyf-wite.jpg",
-      "text": "منشور اختبار — هيتمسح بعد دقيقة",
-      "position": "below",
-      "at": "2026-12-08T21:32:54.181Z"
     }
   ]
 };

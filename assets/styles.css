@@ -917,3 +917,112 @@ header.top{background:linear-gradient(180deg,rgba(8,20,40,.98),rgba(8,20,40,.86)
 .post-hidden{display:none}
 .posts-more{display:flex;justify-content:center;margin-top:26px}
 .posts-more .btn{min-height:44px}
+
+/* =========================================================
+   مطابقة المرجع: صفحة فاتحة تحت هيرو غامق + كروت بيضاء
+   ========================================================= */
+body{background:#eef3fa;color:#0f1b2d}
+html[data-theme="light"] body{background:#eef3fa}
+section.block,.hero{padding-top:64px}
+.sec-head .t small{color:#1d6fd8}
+.sec-head .t h2{color:#0f1b2d}
+.sec-head .t h2 em{color:#1d6fd8}
+.sec-head p{color:#5b6b80}
+.rule{background:linear-gradient(90deg,rgba(29,111,216,.45),rgba(29,111,216,0))}
+
+/* كروت بيضاء */
+.card,.svc,.fact,.quote,.faq-item,.about-text,.post,.cta-box{
+  background:#fff;border-color:rgba(15,27,45,.10);
+  box-shadow:0 10px 28px rgba(15,27,45,.07)}
+.frame{background:linear-gradient(150deg,rgba(29,111,216,.30),rgba(29,111,216,.05) 42%,rgba(29,111,216,.22))}
+.card h3,.svc h3,.quote figcaption,.faq-item summary{color:#0f1b2d}
+.spec,.svc p,.quote blockquote,.faq-item p{color:#5b6b80}
+.cat{color:#1d6fd8}
+.chip{color:#33465e;border-color:rgba(29,111,216,.25);background:rgba(29,111,216,.06)}
+.price b,.price b.ask{color:#0f4c96}
+.price small{color:#7a8a9e}
+.price-row{border-top-color:rgba(15,27,45,.12)}
+.thumb{background:radial-gradient(320px 160px at 50% 118%, rgba(29,111,216,.12), transparent 70%),
+  linear-gradient(180deg,#f8fbff,#eef5fd);border-bottom-color:rgba(15,27,45,.08)}
+.thumb:after{background-image:linear-gradient(rgba(29,111,216,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(29,111,216,.06) 1px,transparent 1px)}
+.fact b{color:#0f4c96}
+.fact small{color:#7a8a9e}
+.about-text{color:#33465e}
+.stat{background:#fff}
+.stats{background:rgba(15,27,45,.10);border-color:rgba(15,27,45,.10)}
+.stat b{color:#0f4c96}
+
+/* كروت الميزات: أيقونات ملوّنة وزرار دائرى */
+.fcard{background:#fff;border-color:rgba(15,27,45,.10);box-shadow:0 10px 28px rgba(15,27,45,.08)}
+.fcard b{color:#0f1b2d}
+.fcard span{color:#5b6b80}
+.fcard a{border-radius:999px;color:#fff;background:#2563eb;padding:7px 16px}
+.fcard:nth-child(1) .fcard-ic{color:#7c3aed;background:rgba(124,58,237,.12);border-color:rgba(124,58,237,.3)}
+.fcard:nth-child(1) a{background:#7c3aed}
+.fcard:nth-child(2) .fcard-ic{color:#1d4ed8;background:rgba(29,78,216,.12);border-color:rgba(29,78,216,.3)}
+.fcard:nth-child(2) a{background:#1d4ed8}
+.fcard:nth-child(3) .fcard-ic{color:#0f9d58;background:rgba(15,157,88,.12);border-color:rgba(15,157,88,.3)}
+.fcard:nth-child(3) a{background:#0f9d58}
+.fcard:nth-child(4) .fcard-ic{color:#f0932b;background:rgba(240,147,43,.14);border-color:rgba(240,147,43,.32)}
+.fcard:nth-child(4) a{background:#f0932b}
+.fcard:nth-child(5) .fcard-ic{color:#e03997;background:rgba(224,57,151,.12);border-color:rgba(224,57,151,.3)}
+.fcard:nth-child(5) a{background:#e03997}
+
+/* الهيرو: صورة كبيرة + عنوان أبيض */
+.hero-slider{background:#08182f}
+.hs-slide{min-height:520px}
+.hs-slide img{opacity:.85}
+.hs-slide:after{background:linear-gradient(270deg,rgba(6,18,38,.15) 20%,rgba(6,18,38,.78) 75%)}
+.hs-body h2{font-size:46px;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.45)}
+.hs-body p{color:#e2eefc;font-size:17px}
+
+/* فوتر غامق بأيقونات ملوّنة */
+footer{background:#0b1830;border-top-color:rgba(56,189,248,.2)}
+.foot small{color:#9fb3cd}
+.foot-social .soc{background:#12294a;border-color:rgba(56,189,248,.25);color:#dcefff;border-radius:999px}
+.soc[data-social="facebook"]{background:#2f6bd8;border-color:#2f6bd8;color:#fff}
+.soc[data-social="messenger"]{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.fab-fb{background:linear-gradient(180deg,#3b82f6,#2563eb)}
+.fab-ms{background:linear-gradient(180deg,#60a5fa,#2563eb)}
+
+/* عرض السعر: كارت أبيض */
+.quote-box{background:#fff;border-color:rgba(15,27,45,.12);box-shadow:0 16px 40px rgba(15,27,45,.08)}
+.quote-copy small{color:#1d6fd8}
+.quote-copy h2{color:#0f1b2d}
+.quote-copy h2 em{color:#1d6fd8}
+.quote-copy p{color:#5b6b80}
+.quote-form .fld>span{color:#33465e}
+.quote-form input,.quote-form select,.quote-form textarea{background:#fff;color:#0f1b2d;border-color:rgba(15,27,45,.18)}
+.quote-form input::placeholder,.quote-form textarea::placeholder{color:#9aabbf}
+
+/* ليه تختارنا يفضل كارت كحلى */
+.why-in{background:linear-gradient(120deg,#0b2a52,#0d3a6b 60%,#0a1e3c);border-color:rgba(56,189,248,.28)}
+.why-body h2{color:#fff}
+.why-list li{color:#dbe9fb}
+.why-list li:before{background:linear-gradient(180deg,#ffe08a,#f5c23c)}
+
+/* سلايدر: أسهم أوضح على الصورة */
+.hs-nav{background:rgba(8,20,40,.72);border-color:rgba(255,255,255,.5);color:#fff}
+.hs-dot{background:rgba(255,255,255,.45)}
+.hs-dot.on{background:#f5c23c}
+
+@media (max-width:760px){
+  .hs-slide{min-height:420px}
+  .hs-body h2{font-size:29px}
+  .hs-body p{font-size:14.5px}
+  section.block,.hero{padding-top:44px}
+}
+
+/* ليه تختارنا + آخر المستجدات جنب بعض */
+.duo-wrap{padding:34px 0 8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.duo>.why,.duo>.posts{padding:0;margin:0}
+.duo .why-in{padding:24px 22px;height:100%}
+.duo .posts .sec-head{margin-bottom:16px}
+.duo .posts-grid{grid-template-columns:1fr 1fr;gap:12px}
+.duo .post-media img{max-height:150px}
+.duo .post-text{font-size:12.5px;padding:12px 14px}
+.duo .post-date{padding:0 14px 12px;font-size:11px}
+.duo .sec-head .t h2{font-size:22px}
+.duo .sec-head .t small{font-size:11.5px}
+@media (max-width:980px){ .duo{grid-template-columns:1fr} }

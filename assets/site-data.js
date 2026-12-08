@@ -76,20 +76,5 @@ window.FRIENDS_DATA = {
       "badge": ""
     }
   ],
-  "posts": [
-    {
-      "id": "post-mxf8wiou-8rc",
-      "image": "assets/uploads/img-mxf8whiu-wucc.jpg",
-      "text": "اختبار أ — هيتمسح",
-      "position": "below",
-      "at": "2026-12-08T22:02:52.470Z"
-    },
-    {
-      "id": "post-mxf8wnsj-exp",
-      "image": "assets/uploads/img-mxf8wml3-4wr1.jpg",
-      "text": "اختبار ب — هيتمسح",
-      "position": "below",
-      "at": "2026-12-08T22:02:59.031Z"
-    }
-  ]
+  "posts": []
 };

@@ -83,13 +83,6 @@ window.FRIENDS_DATA = {
       "text": "الاصدقاء",
       "position": "below",
       "at": "2026-12-08T20:46:55Z"
-    },
-    {
-      "id": "post-mxf6pdkv-nrl",
-      "image": "assets/uploads/img-mxf6pdkl-7gmu.jpg",
-      "text": "منشور تجريبى — كاش",
-      "position": "above",
-      "at": "2026-12-08T21:01:21.525Z"
     }
   ]
 };

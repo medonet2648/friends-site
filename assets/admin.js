@@ -357,33 +357,7 @@
       row.parentNode.removeChild(row);
       renumber();
     });
-    var pin = document.createElement("button");
-    pin.type = "button";
-    pin.className = "pin-btn" + (p.pinned ? " is-pinned" : "");
-    pin.textContent = p.pinned ? "إلغاء التثبيت" : "تثبيت";
-    pin.addEventListener("click", function () {
-      var on = row.getAttribute("data-pinned") === "1";
-      if (!on) {
-        Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r) {
-          r.setAttribute("data-pinned", "");
-          r.classList.remove("is-pinned");
-          var other = r.querySelector(".pin-btn");
-          if (other) { other.classList.remove("is-pinned"); other.textContent = "تثبيت"; }
-        });
-      }
-      row.setAttribute("data-pinned", on ? "" : "1");
-      row.classList.toggle("is-pinned", !on);
-      pin.classList.toggle("is-pinned", !on);
-      pin.textContent = on ? "تثبيت" : "إلغاء التثبيت";
-      if (!on) {
-        var box = document.getElementById("postRows");
-        box.insertBefore(row, box.firstChild);
-      }
-      renumberPosts();
-      setMsg(publishMsg, on ? "اتشال التثبيت — دوس نشر." : "المنشور اتثبّت وهو أول واحد — دوس نشر.", "info");
-    });
     head.appendChild(b);
-    head.appendChild(pin);
     head.appendChild(del);
     row.appendChild(head);
 
@@ -486,7 +460,33 @@
       row.parentNode.removeChild(row);
       renumberPosts();
     });
+    var pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "pin-btn" + (p.pinned ? " is-pinned" : "");
+    pin.textContent = p.pinned ? "إلغاء التثبيت" : "تثبيت";
+    pin.addEventListener("click", function () {
+      var on = row.getAttribute("data-pinned") === "1";
+      if (!on) {
+        Array.prototype.forEach.call(document.querySelectorAll("#postRows .post-item"), function (r) {
+          r.setAttribute("data-pinned", "");
+          r.classList.remove("is-pinned");
+          var other = r.querySelector(".pin-btn");
+          if (other) { other.classList.remove("is-pinned"); other.textContent = "تثبيت"; }
+        });
+      }
+      row.setAttribute("data-pinned", on ? "" : "1");
+      row.classList.toggle("is-pinned", !on);
+      pin.classList.toggle("is-pinned", !on);
+      pin.textContent = on ? "تثبيت" : "إلغاء التثبيت";
+      if (!on) {
+        var box = document.getElementById("postRows");
+        box.insertBefore(row, box.firstChild);
+      }
+      renumberPosts();
+      setMsg(publishMsg, on ? "اتشال التثبيت — دوس نشر." : "المنشور اتثبّت وهو أول واحد — دوس نشر.", "info");
+    });
     head.appendChild(b);
+    head.appendChild(pin);
     head.appendChild(del);
     row.appendChild(head);
 

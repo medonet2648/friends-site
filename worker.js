@@ -100,7 +100,16 @@ export default {
     try {
       if (action === "repo") {
         const repo = await gh(env, `/repos/${owner(env)}/${repoName(env)}`);
-        return json({ ok: true, permissions: repo.permissions || { push: true }, canChangePassword: kvOk }, 200, cors);
+        /* لو مفيش كود استرجاع محفوظ، بنولّد واحد ونعرضه فى اللوحة مرة واحدة
+           عشان يبقى عنده طريقة يسترجع بيها من أول يوم. */
+        let recoveryCode = null;
+        if (kvOk) {
+          try {
+            const existing = await env.KV.get("recovery_hash");
+            if (!existing) recoveryCode = await newRecoveryCode(env);
+          } catch (e) { recoveryCode = null; }
+        }
+        return json({ ok: true, permissions: repo.permissions || { push: true }, canChangePassword: kvOk, recoveryCode }, 200, cors);
       }
 
       if (action === "read") {

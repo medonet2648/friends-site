@@ -184,6 +184,7 @@
       $("#passInput").value = "";
       setMsg(loginMsg, "", "");
       showPanel();
+      if (repo.recoveryCode) showRecovery("#recNew", "#recNewCode", repo.recoveryCode);
       return load();
     }).catch(function (err) {
       dropPass();

@@ -1061,6 +1061,20 @@ footer{background:#0b1830;border-top-color:rgba(56,189,248,.2)}
 .acct-google{margin-top:18px;text-align:center}
 .acct-or{display:block;color:#7a8a9e;font-size:12px;margin-bottom:10px}
 .acct-gbtn{background:#fff;border:1px solid rgba(15,27,45,.18);color:#0f1b2d;justify-content:center;width:100%}
+.acct-gbtn{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.acct-gbtn svg{width:18px;height:18px;flex:0 0 auto}
+.acct-form .acct-actions{display:block}
+.acct-form .acct-actions .btn{width:100%;justify-content:center}
+.acct-form .acct-actions .msg{display:block;margin-top:10px}
+
+/* ---------- سياسة الخصوصية ---------- */
+.pol h2{margin:24px 0 8px;font-size:15.5px;color:#0f1b2d}
+.pol p,.pol li{color:#33465e;font-size:13.8px;line-height:2}
+.pol ul{margin:0;padding-inline-start:20px;display:grid;gap:8px}
+.pol a{color:#1d6fd8;text-decoration:none;border-bottom:1px dashed rgba(29,111,216,.45)}
+.pol-date{margin-top:24px;color:#8b9bb0;font-size:12px}
+.pol-link{color:#9fb3cd;font-size:12.5px;text-decoration:none}
+.pol-link:hover{color:#fff}
 .acct-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .acct-row{margin:8px 0 6px}
 .acct-quotes{display:grid;gap:12px}
